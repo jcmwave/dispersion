@@ -28,6 +28,7 @@ htmlcov/
 
 # data files
 /data
+data.zip
 
 # built docu
 /docs/build
