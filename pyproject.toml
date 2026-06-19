@@ -1,3 +1,98 @@
 [build-system]
-requires = ["setuptools >= 70.2.0", "wheel"]
+requires = [
+    "setuptools >= 77.0.3",
+    "setuptools-scm[toml] >= 8",
+    "wheel",
+]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "dispersion"
+dynamic = ["version"]
+description = "Support for libraries of optical dispersion and refractive-index data files"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Phillip Manley", email = "manley@zib.de"},
+]
+keywords = [
+    "dispersion",
+    "optics",
+    "refractive-index",
+    "materials",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy",
+    "pandas",
+    "PyYAML",
+    "scipy",
+]
+
+[project.optional-dependencies]
+plot = [
+    "matplotlib",
+]
+rii = [
+    "GitPython",
+]
+yaml-roundtrip = [
+    "ruamel.yaml",
+]
+interactive = [
+    "qgrid",
+]
+test = [
+    "pytest",
+]
+docs = [
+    "numpydoc",
+    "sphinx",
+    "sphinx-rtd-theme",
+]
+dev = [
+    "build",
+    "GitPython",
+    "matplotlib",
+    "numpydoc",
+    "pytest",
+    "ruamel.yaml",
+    "sphinx",
+    "sphinx-rtd-theme",
+    "twine",
+]
+
+[project.urls]
+Documentation = "https://dispersion.readthedocs.io/en/latest/"
+Homepage = "https://github.com/jcmwave/dispersion"
+Repository = "https://github.com/jcmwave/dispersion"
+
+[project.scripts]
+dispersion_catalogue_rebuild = "dispersion.scripts.catalogue_rebuild:main"
+dispersion_setup = "dispersion.scripts.setup_dispersion:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools_scm]
+write_to = "src/dispersion/_version.py"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

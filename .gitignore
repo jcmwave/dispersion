@@ -1,14 +1,24 @@
 # Compiled python modules.
 *.pyc
+__pycache__/
 
 # Setuptools distribution folder.
 /dist/
+/.eggs/
 
 #Config file with local path data
 config.yaml
 
 # Python egg metadata, regenerated from source files by setuptools.
 *.egg-info
+*.egg-info/
+/src/dispersion/_version.py
+
+# Test and coverage artifacts.
+.pytest_cache/
+.coverage
+htmlcov/
+/tests/test_data/
 
 # personal notebooks
 /notebooks/personal

@@ -1,0 +1,26 @@
+
+Project {
+  InfoLevel = 10
+  StorageFormat = Binary
+  Electromagnetics {
+    TimeHarmonic {
+      Scattering {
+        FieldComponents = Electric
+        Accuracy {
+          FiniteElementDegree {
+            Adaptive{
+              MinimumDegree= 1
+              MaximumDegree = 1
+            }
+          }
+          Precision = 0.01
+          Refinement {
+            MaxNumberSteps = 0
+            Strategy = PAdaptive
+          }
+        }
+      }
+    }
+  }
+}
+  

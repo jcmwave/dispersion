@@ -514,7 +514,7 @@ class Material():
             return Constant(data[0, 1],
                             valid_range=(data[0, 0], data[0, 0]),
                             spectrum_type=spec_type, unit=unit)
-
+        
         return Interpolation(data, spectrum_type=spec_type,
                              unit=unit)
 

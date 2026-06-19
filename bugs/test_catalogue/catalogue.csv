@@ -1,0 +1,2 @@
+Alias,Name,FullName,Author,Comment,Reference,SpectrumType,Unit,SpectrumLowerBound,SpectrumUpperBound,N_Reference,K_Reference,Path,Module
+,Jellison,,,Crysal orientation: <100>; Room temperature,"G.E. Jellison Jr. Optical functions of GaAs, GaP, and Ge determined by two-channel polarization modulation ellipsometry, <a href=""https://doi.org/10.1016/0925-3467(92)90022-F""><i>Opt. Mat.</i> <b>1</b>, 151-160 (1992)</a>",wavelength,nanometer,0.234,0.84,nan,nan,Jellison.yml,UserData

@@ -1,0 +1,47 @@
+
+
+
+Material {
+  DomainId = 1
+  RelPermittivity {
+    Python {
+      Module = "/nfs/datanumerik/instal/bzfhamme/jcmrelease/ThirdPartySupport/Python/jcmwave/jcm_interface"
+      Function = "get_permittivity"
+      Parameter {
+        Name = "Path"
+        StringValue = "/data/numerik/people/bzfmanle/Simulations/pypmj/database/"
+      }
+      Parameter {
+        Name = "Name"
+        StringValue = "Silver"
+      }
+    }
+  }
+  RelPermeability = 1.0
+}
+
+
+#Material {
+#  Name = "Silver"	 
+#  DomainId = 1
+#  RelPermittivity {
+#    #Constant = <2-Tensor,-/->[v_11, v_12, v_13, v_21, v_22, v_23, v_31, v_32, v_33]_differentiable
+#    Database {
+#      Path = "/data/numerik/people/bzfmanle/Simulations/pypmj/database/"
+#    }
+#  }
+#  RelPermeability = 1.0
+#}
+
+Material {
+  DomainId = 99
+  RelPermittivity = 1
+  RelPermeability = 1.0
+}
+
+Material {
+  DomainId = 100
+  RelPermittivity = 1
+  RelPermeability = 1.0
+}
+

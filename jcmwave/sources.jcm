@@ -1,0 +1,20 @@
+
+
+  
+
+SourceBag { # S/TE
+  Source {
+    ElectricFieldStrength {
+      PlaneWave {
+        3DTo2D = yes 
+        ThetaPhi = [0 0]
+        Lambda0 = 8e-07
+        SP = [1 0]
+        Incidence = FromAbove
+      }
+    }
+  }
+}
+
+
+

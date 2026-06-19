@@ -2,10 +2,11 @@
 """
 setup the disperion database file structure and configuration file
 """
+import argparse
 import os
 import numpy as np
 import warnings
-from dispersion import Material, Writer, Interpolation, Catalogue
+from dispersion import __version__, Material, Writer, Interpolation, Catalogue
 from dispersion.config import default_config, write_config, _get_user_config_dir
 from dispersion.io import valid_file_name
 
@@ -207,7 +208,17 @@ def maybe_rebuild_catalogue(conf):
         cat = Catalogue(config=conf, rebuild= 'All')
         cat.save_to_file()
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Create a dispersion configuration and material database."
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version="dispersion %(prog)s {}".format(__version__),
+    )
+    parser.parse_args(argv)
+
     conf = default_config()
     print("This script will provide a default configuration for the "+
           "dispersion package")

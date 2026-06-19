@@ -1,0 +1,38 @@
+
+Layout {
+  UnitOfLength = 1e-09
+  MeshOptions {
+    MinimumMeshAngle = 20.0000
+  }
+
+  Parallelogram {
+    Name = "ComputationalDomain"
+    DomainId = 1
+    Priority = -1
+    Width = 600
+    Height = 600
+    MeshOptions {
+      MaximumSidelength = 1600
+    }
+    BoundarySegment {
+      BoundaryClass = Transparent
+      ExteriorDomainId = 100
+      Number = 1
+    }
+    BoundarySegment {
+      BoundaryClass = Transparent
+      ExteriorDomainId = 99
+      Number = 3
+    }
+    BoundarySegment {
+      BoundaryClass = Periodic
+      Number = 2
+    }
+    BoundarySegment {
+      BoundaryClass = Periodic
+      Number = 4
+    }
+  }
+
+
+}

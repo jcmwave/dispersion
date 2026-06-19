@@ -1,0 +1,46 @@
+<?
+print("exe is :{}".format(sys.executable))
+#for path in sys.path:
+#    print(path)
+print("environ variables")
+for item in os.environ.items():
+    if "PYTHON" in item[0] or "PATH" in item[0]:
+        print("{}:{}".format(item[0],item[1]))
+import bokeh
+import tornado
+import pandas as pd
+print("imported pandas")
+?>
+
+
+Material {
+  DomainId = 1
+  RelPermittivity {
+    Python {
+      Module = "/nfs/numerik/bzfmanle/Scripts/Python/refractive_index_database/src/refractive_index_database/jcm_interface.py"
+      Function = "get_permittivity"
+      Parameter {
+        Name = "path"
+        StringValue = "/data/numerik/people/bzfmanle/Simulations/pypmj/database/"
+      }
+      Parameter {
+        Name = "name"
+        StringValue = "Silver"
+      }
+    }
+  }
+  RelPermeability = 1.0
+}
+
+Material {
+  DomainId = 99
+  RelPermittivity = 1
+  RelPermeability = 1.0
+}
+
+Material {
+  DomainId = 100
+  RelPermittivity = 1
+  RelPermeability = 1.0
+}
+

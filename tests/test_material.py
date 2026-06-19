@@ -1,8 +1,8 @@
 import pytest
 import numpy as np
-import os
 from dispersion import Material
 from dispersion import Spectrum
+from dispersion import Writer
 
 @pytest.fixture
 def spectrum():
@@ -10,10 +10,31 @@ def spectrum():
     yield spectrum
 
 @pytest.fixture
-def root_path():
-    this_dir = os.path.dirname(os.path.abspath(__file__))
-    root_path = os.path.join(this_dir,"..","data")
-    yield root_path
+def material_files(tmp_path):
+    data = np.array([[0.4, 1.7, 0.10],
+                     [0.5, 1.6, 0.05],
+                     [0.6, 1.5, 0.00],
+                     [0.7, 1.4, 0.00]])
+    material = Material(tabulated_nk=data,
+                        spectrum_type='wavelength',
+                        unit='micrometer')
+
+    txt_path = tmp_path / "sample.txt"
+    yml_path = tmp_path / "sample.yml"
+    nk_path = tmp_path / "sample.nk"
+    Writer(str(txt_path), material).write_file()
+    Writer(str(yml_path), material).write_file()
+    nk_path.write_text(
+        "; SPECTRUMTYPE: wavelength\n"
+        "; UNIT: angstrom\n"
+        "; DATATYPE: tabulated nk\n"
+        "4000 1.7 0.10\n"
+        "5000 1.6 0.05\n"
+        "6000 1.5 0.00\n"
+        "7000 1.4 0.00\n",
+        encoding="utf-8",
+    )
+    return {"txt": txt_path, "yml": yml_path, "nk": nk_path}
 
 def test_mat_init(spectrum):
     md = Material(fixed_n=1.0)
@@ -21,37 +42,29 @@ def test_mat_init(spectrum):
     assert np.isclose(np.real(n), 1.0)
     assert np.isclose(np.imag(n), 0.0)
 
-def test_from_yml_file(spectrum, root_path):
-    relpath = os.path.join('RefractiveIndexInfo',
-                           'data', 'main', 'Ag',
-                           'Hagemann.yml')
-    filepath = os.path.join(root_path,relpath)
-    md = Material(file_path=filepath,
+def test_from_yml_file(spectrum, material_files):
+    md = Material(file_path=str(material_files["yml"]),
                   spectrum_type='wavelength',
                   unit='micrometer')
     n = md.get_nk_data(spectrum)
-    assert np.isclose(np.real(n), 0.23805806451612901)
-    assert np.isclose(np.imag(n), 3.126040322580645)
+    assert np.isclose(np.real(n), 1.6)
+    assert np.isclose(np.imag(n), 0.05)
 
-def test_from_txt_file(spectrum, root_path):
-    relpath = os.path.join('UserData','AlSb.txt')
-    filepath = os.path.join(root_path,relpath)
-    md = Material(file_path=filepath,
+def test_from_txt_file(spectrum, material_files):
+    md = Material(file_path=str(material_files["txt"]),
                   spectrum_type='wavelength',
                   unit='micrometer')
     n = md.get_nk_data(spectrum)
-    assert np.isclose(np.real(n), 4.574074754901961)
-    assert np.isclose(np.imag(n), 0.4318627450980393)
+    assert np.isclose(np.real(n), 1.6)
+    assert np.isclose(np.imag(n), 0.05)
 
-def test_from_nk_file(spectrum, root_path):
-    relpath = os.path.join('Palik','Ag.nk')
-    filepath = os.path.join(root_path,relpath)
-    md = Material(file_path=filepath,
+def test_from_nk_file(spectrum, material_files):
+    md = Material(file_path=str(material_files["nk"]),
                   spectrum_type='wavelength',
                   unit='angstrom')
     n = md.get_nk_data(spectrum)
-    assert np.isclose(np.real(n), 0.13)
-    assert np.isclose(np.imag(n), 2.917632850241546)
+    assert np.isclose(np.real(n), 1.6)
+    assert np.isclose(np.imag(n), 0.05)
 
 
 def test_from_model(spectrum):

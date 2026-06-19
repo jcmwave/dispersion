@@ -142,18 +142,12 @@ class Catalogue(object):
                     dir_path = os.path.join(self.base_path, db_path)
                     read_function = all_modules[module]
                     dframe = read_function(dir_path)
-                    if PANDAS_MINOR_VERSION > 22:
-                        df_new = df_new.append(dframe, sort=False,
-                                               ignore_index=True)
-                    else:
-                        df_new = df_new.append(dframe, ignore_index=True)
+                    df_new = pd.concat([df_new, dframe], sort=False,
+                                       ignore_index=True)
                 else:
                     dframe = df[df.Module == module]
-                    if PANDAS_MINOR_VERSION > 22:
-                        df_new = df_new.append(dframe, sort=False,
-                                               ignore_index=True)
-                    else:
-                        df_new = df_new.append(dframe, ignore_index=True)
+                    df_new = pd.concat([df_new, dframe], sort=False,
+                                       ignore_index=True)
 
             else:
                 if rebuild == module:
@@ -226,7 +220,9 @@ class Catalogue(object):
         """
         index = None
         if isinstance(row_id, pd.core.frame.DataFrame):
-            index = row_id.index
+            if len(row_id.index) != 1:
+                raise ValueError("row_id DataFrame must contain exactly one row")
+            index = row_id.index[0]
         elif isinstance(row_id, int):
             index = row_id
         if index is None:
@@ -346,7 +342,7 @@ class Catalogue(object):
                     mat = Material(file_path=full_file,
                                        spectrum_type='wavelength',
                                        unit='micrometer')
-                except OSError as exc:
+                except Exception as exc:
                     warnings.warn("file {} ".format(full_file) +
                                   "could not be opened, skipping")
                     continue

@@ -1,0 +1,9 @@
+prune .pytest_cache
+prune build
+prune dist
+prune docs/build
+prune notebooks
+
+global-exclude *.py[cod]
+global-exclude __pycache__
+global-exclude .DS_Store

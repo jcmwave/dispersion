@@ -1,6 +1,11 @@
 import numpy as np
 import sys
 import warnings
+try:
+    from dispersion._version import __version__
+except ImportError:
+    __version__ = "0+unknown"
+
 from dispersion.spectrum import Spectrum
 from dispersion.spectral_data import *
 from dispersion.io import Writer, Reader
@@ -8,8 +13,7 @@ from dispersion.material import Material
 from dispersion.catalogue import Catalogue, rebuild_catalogue
 from dispersion.config import get_config, default_config
 
-__version__ = "1.0.6"
-__all__ = ["Spectrum", "Material", "Catalogue", "get_config",
+__all__ = ["__version__", "Spectrum", "Material", "Catalogue", "get_config",
            "Constant", "Interpolation", "Extrapolation",
            "Sellmeier", "Sellmeier2", "Polynomial",
            "RefractiveIndexInfo", "Cauchy", "Gases",
