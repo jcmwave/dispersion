@@ -39,3 +39,6 @@ data.zip
 _build
 _static
 _templates
+
+# AI
+AGENTS.md
