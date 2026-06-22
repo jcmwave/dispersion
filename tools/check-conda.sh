@@ -32,7 +32,8 @@ for py in "${PYTHONS[@]}"; do
 
     echo "==> Testing on Python ${py}"
     conda run -n "${env_name}" python -m pip install --upgrade pip
-    conda run -n "${env_name}" python -m pip install -e ".[test]"
+    conda run -n "${env_name}" python -m pip install -e ".[test,type]"
+    conda run -n "${env_name}" python -m mypy
     conda run -n "${env_name}" python -m pytest
 done
 
