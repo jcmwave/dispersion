@@ -22,10 +22,15 @@ import codecs
 from typing import Any
 import numpy as np
 #from dispersion import _str_to_class
-import dispersion.spectral_data as spectral_data
-from dispersion import Spectrum
-from dispersion import Constant, Interpolation, \
-                                                    Extrapolation
+import dispersion.models as spectral_models
+from dispersion.datasets import Constant, Interpolation, Extrapolation
+from dispersion.properties import (
+    OpticalProperty,
+    OpticalPropertyChannel,
+    convert_optical_property,
+    property_from_legacy_name,
+)
+from dispersion.spectrum import Spectrum
 
 #from dispersion.spectral_data import _numeric_to_string_table
 from dispersion.io import (Reader, _numeric_to_string_table,
@@ -116,6 +121,7 @@ class Material():
                                      'real': None,
                                      'imag': None,
                                      'complex':None}
+        self.properties: dict[OpticalProperty, OpticalPropertyChannel] = {}
         self.options: dict[str, Any] = {'interp_oder':parsed_args["interp_order"]}
         self.defaults: dict[str, Any] = {'unit':parsed_args["unit"],
                                          'spectrum_type':parsed_args["spectrum_type"]}
@@ -138,6 +144,7 @@ class Material():
             self._process_fixed_value(parsed_args)
 
         self._complete_partial_data()
+        self._sync_properties_from_data()
 
     def __eq__(self, other: object) -> bool:
         """
@@ -255,6 +262,52 @@ class Material():
             self.data['real'] = Constant(0.0)
         if self.data['imag'] is None:
             self.data['imag'] = Constant(0.0)
+
+    def _sync_properties_from_data(self) -> None:
+        """Keep the explicit property map aligned with legacy data storage."""
+        name = self.data.get('name')
+        if name not in {'nk', 'eps'}:
+            return
+        property_type = property_from_legacy_name(name)
+        self.properties[property_type] = OpticalPropertyChannel(
+            property_type=property_type,
+            real=self.data.get('real'),
+            imag=self.data.get('imag'),
+            complex=self.data.get('complex'),
+        )
+
+    def _get_active_property_channel(self) -> OpticalPropertyChannel:
+        self._sync_properties_from_data()
+        name = self.data.get('name')
+        if name not in {'nk', 'eps'}:
+            raise ValueError(
+                "data type {} cannot be converted to an optical property".format(name)
+            )
+        property_type = property_from_legacy_name(name)
+        return self.properties[property_type]
+
+    def _coerce_spectrum(self, spectrum: Any,
+                         spectrum_type: str,
+                         unit: str) -> Spectrum:
+        if isinstance(spectrum, Spectrum):
+            return Spectrum(spectrum.values,
+                            spectrum_type=spectrum.spectrum_type,
+                            unit=spectrum.unit)
+        return Spectrum(spectrum, spectrum_type=spectrum_type, unit=unit)
+
+    def evaluate_property(self, spectrum: Any,
+                          property_type: OpticalProperty | str,
+                          spectrum_type: str = 'wavelength',
+                          unit: str = 'meter') -> Any:
+        """Evaluate this material in a requested optical-property representation."""
+        spectrum_obj = self._coerce_spectrum(spectrum, spectrum_type, unit)
+        source_channel = self._get_active_property_channel()
+        source_values = source_channel.evaluate(spectrum_obj)
+        return convert_optical_property(
+            source_values,
+            source_channel.property_type,
+            property_type,
+        )
 
     def remove_absorption(self) -> None:
         """
@@ -416,7 +469,7 @@ class Material():
             the given field is an attribute but not a class
         """
         try:
-            identifier = getattr(spectral_data, field)
+            identifier = getattr(spectral_models, field)
         except AttributeError:
             raise NameError("%s doesn't exist." % field)
         if isinstance(identifier, type):
@@ -593,30 +646,10 @@ class Material():
         np.array with np.complex128 dtype
             the complex n/k values (if input spectrum has size > 1)
         '''
-        if isinstance(spectrum, Spectrum):
-            spectrum_values = spectrum.values
-            spectrum_type = spectrum.spectrum_type
-            unit = spectrum.unit
-        else:
-            spectrum_values = spectrum
-
-        spectrum = Spectrum(spectrum_values,
-                            spectrum_type=spectrum_type,
-                            unit=unit)
-        valid_data_names = ['nk', 'eps']
-        if not (self.data['name'] in valid_data_names):
-            raise ValueError("data type {}".format(self.data['name']) +
-                             "cannot be converted to refractive index")
-        if self.data['complex'] is None:
-            real = self.data['real'].evaluate(spectrum)
-            imag = 1j*self.data['imag'].evaluate(spectrum)
-            complex_val = real+imag
-        else:
-            complex_val = self.data['complex'].evaluate(spectrum)
-
-        if self.data['name'] == 'eps':
-            complex_val = np.sqrt(complex_val)
-        return complex_val
+        return self.evaluate_property(spectrum,
+                                      OpticalProperty.REFRACTIVE_INDEX,
+                                      spectrum_type=spectrum_type,
+                                      unit=unit)
 
     def get_permittivity(self, spectrum_values: Any,
                          spectrum_type: str = 'wavelength',
@@ -641,27 +674,10 @@ class Material():
             the complex permittivity values (if input spectrum has size > 1)
         '''
 
-        if isinstance(spectrum_values, Spectrum):
-            spectrum = spectrum_values
-        else:
-            spectrum = Spectrum(spectrum_values,
-                                spectrum_type=spectrum_type,
-                                unit=unit)
-
-        if not (self.data['name'] == 'nk' or self.data['name'] == 'eps'):
-            raise ValueError("data type {}".format(self.data['name']) +
-                             "cannot be converted to refractive index")
-
-        if self.data['complex'] is None:
-            real = self.data['real'].evaluate(spectrum)
-            imag = 1j*self.data['imag'].evaluate(spectrum)
-            complex_val = real+imag
-        else:
-            complex_val = self.data['complex'].evaluate(spectrum)
-
-        if self.data['name'] == 'nk':
-            complex_val = np.power(complex_val, 2)
-        return complex_val
+        return self.evaluate_property(spectrum_values,
+                                      OpticalProperty.PERMITTIVITY,
+                                      spectrum_type=spectrum_type,
+                                      unit=unit)
 
     def get_maximum_valid_range(self) -> Any:
         """find maximum spectral range that spans real and imaginary data.
@@ -914,6 +930,7 @@ class EffectiveMedium(Material):
                                      'real': None,
                                      'imag': None,
                                      'complex':None}
+        self.properties: dict[OpticalProperty, OpticalPropertyChannel] = {}
         self.options: dict[str, Any] = {'interp_oder':1}
         self.defaults: dict[str, Any] = {'unit':'m',
                                          'spectrum_type':'wavelength'}

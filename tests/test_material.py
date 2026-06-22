@@ -1,6 +1,7 @@
 import pytest
 import numpy as np
 from dispersion import Material
+from dispersion import OpticalProperty
 from dispersion import Spectrum
 from dispersion import Writer
 
@@ -41,6 +42,14 @@ def test_mat_init(spectrum):
     n = md.get_nk_data(spectrum)
     assert np.isclose(np.real(n), 1.0)
     assert np.isclose(np.imag(n), 0.0)
+
+def test_property_channel_api(spectrum):
+    md = Material(fixed_nk=2.0 + 0.5j)
+    assert OpticalProperty.REFRACTIVE_INDEX in md.properties
+    nk = md.evaluate_property(spectrum, OpticalProperty.REFRACTIVE_INDEX)
+    eps = md.evaluate_property(spectrum, OpticalProperty.PERMITTIVITY)
+    assert np.isclose(nk, 2.0 + 0.5j)
+    assert np.isclose(eps, (2.0 + 0.5j) ** 2)
 
 def test_from_yml_file(spectrum, material_files):
     md = Material(file_path=str(material_files["yml"]),
