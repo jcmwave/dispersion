@@ -18,6 +18,7 @@ Catalogue
 from __future__ import print_function
 import os
 import warnings
+from typing import Any
 import numpy as np
 import pandas as pd
 ver = pd.__version__
@@ -29,7 +30,7 @@ from dispersion.spectrum import Spectrum
 from dispersion.config import get_config, validate_config
 from dispersion.io import read_yaml_file
 
-def rebuild_catalogue():
+def rebuild_catalogue() -> None:
     valid_ans = False
     while not valid_ans:
         ans = input("really rebuild and overwrite material catalogue? (y/n) ")
@@ -95,7 +96,7 @@ class Catalogue(object):
                  'K_Reference':[""]}
 
 
-    def __init__(self, config=None, rebuild="None"):
+    def __init__(self, config: dict[str, Any] | None = None, rebuild: str = "None") -> None:
         if config is None:
             config = get_config()
         validate_config(config)
@@ -103,6 +104,8 @@ class Catalogue(object):
         self.config = config
         self.base_path = config['Path']
         self.file_name = config['File']
+        self.qgrid_widget: Any = None
+        self.rii_loader: Any = None
         if rebuild == 'All':
             df = pd.DataFrame(columns=Catalogue.META_DATA.keys())
         else:
@@ -116,7 +119,6 @@ class Catalogue(object):
         if rebuild != 'None':
             df = self.build_catalogue(df, rebuild)
         self.database = df
-        self.qgrid_widget = None
         if self.config['Interactive']:
             try:
                 import qgrid
@@ -125,7 +127,7 @@ class Catalogue(object):
                                 ' qgrid') from exc
             self.make_qgrid = qgrid.show_grid
 
-    def build_catalogue(self, df, rebuild):
+    def build_catalogue(self, df: pd.DataFrame, rebuild: str) -> pd.DataFrame:
         """
         read specified modules and return a dataframe combining all modules
         """
@@ -157,7 +159,7 @@ class Catalogue(object):
                                      " in the configuration.")
         return df_new
 
-    def view_interactive(self):
+    def view_interactive(self) -> Any:
         """
         returns a read only qgrid instance for interactively viewing the
         catalogue
@@ -172,7 +174,7 @@ class Catalogue(object):
         return self.qgrid_widget
 
 
-    def edit_interactive(self):
+    def edit_interactive(self) -> Any:
         """
         returns an editable qgrid instance for interactively viewing the
         catalogue. Call the method save_interactive to save any changes made
@@ -186,7 +188,7 @@ class Catalogue(object):
                                             grid_options=grid_options)
         return self.qgrid_widget
 
-    def save_interactive(self):
+    def save_interactive(self) -> None:
         """
         saves changes made to the qgrid when interfactive edit mode has been
         used"""
@@ -194,21 +196,21 @@ class Catalogue(object):
             raise ValueError("interactivity disabled in config")
         self.database = self.qgrid_widget.get_changed_df()
 
-    def get_database(self):
+    def get_database(self) -> pd.DataFrame:
         """returns the pandas data frame"""
         return self.database
 
-    def set_database(self, database):
+    def set_database(self, database: pd.DataFrame) -> None:
         """set the pandas data frame"""
         self.database = database
 
-    def save_to_file(self):
+    def save_to_file(self) -> None:
         """save the pandas dataframe to the root path of the catalogue
         file structure"""
         self.database.to_csv(os.path.join(self.base_path, self.file_name),
                              index=False, index_label='Index')
 
-    def register_alias(self, row_id, alias):
+    def register_alias(self, row_id: Any, alias: str) -> None:
         """create an alias for a material to easily access it from the
         catalogue
 
@@ -237,7 +239,7 @@ class Catalogue(object):
 
         self.database.at[index, 'Alias'] = alias
 
-    def get_material(self, identifier):
+    def get_material(self, identifier: str | int) -> Material:
         """get a material from the catalogue using its alias or row number"""
         if isinstance(identifier, str):
             bool_array = self.database.Alias.values == identifier
@@ -261,7 +263,7 @@ class Catalogue(object):
                            unit=row.Unit)
         return mat
 
-    def make_reference_spectrum(self, config):
+    def make_reference_spectrum(self, config: dict[str, Any]) -> None:
         """make the spectrum with which every material in the catalogue will
         be evaluated"""
         val = config['ReferenceSpectrum']['Value']
@@ -271,7 +273,7 @@ class Catalogue(object):
                                            unit=unit)
 
 
-    def read_ri_info_db(self, db_path):
+    def read_ri_info_db(self, db_path: str) -> pd.DataFrame:
         """read the file structure provided by the refractiveindex.info
         website"""
         self.rii_loader = {}
@@ -289,7 +291,7 @@ class Catalogue(object):
         self.rii_loader = None
         return dframe
 
-    def _iterate_shelves(self, shelves):
+    def _iterate_shelves(self, shelves: Any) -> None:
         """
         shelves is an ordered dict
         """
@@ -300,7 +302,7 @@ class Catalogue(object):
             self._iterate_books(books)
 
 
-    def _iterate_books(self, books):
+    def _iterate_books(self, books: Any) -> None:
         """
         iterate through the books on the shelf
         """
@@ -315,7 +317,7 @@ class Catalogue(object):
                 self._iterate_pages(pages)
 
 
-    def _iterate_pages(self, pages):
+    def _iterate_pages(self, pages: Any) -> None:
         """
         iterate the pages of the book and add to catalogue
 
@@ -370,15 +372,15 @@ class Catalogue(object):
                 content_dict['K_Reference'] = np.imag(ref_index)
                 self.rii_loader['database_list'].append(content_dict)
 
-    def read_filmetrics_db(self, db_path):
+    def read_filmetrics_db(self, db_path: str) -> pd.DataFrame:
         """read the file structure provided my filmetrics.com"""
         return self._read_text_db(db_path, "Filmetrics")
 
-    def read_user_data_db(self, db_path):
+    def read_user_data_db(self, db_path: str) -> pd.DataFrame:
         """read user data files"""
         return self._read_text_db(db_path, "UserData")
 
-    def _read_text_db(self, db_path, database_name):
+    def _read_text_db(self, db_path: str, database_name: str) -> pd.DataFrame:
         """internal function used to load all txt, csv or yml
         files in a folder"""
         onlyfiles = [f for f in os.listdir(db_path)

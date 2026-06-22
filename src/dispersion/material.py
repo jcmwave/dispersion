@@ -19,6 +19,7 @@ Material
 """
 from __future__ import print_function
 import codecs
+from typing import Any
 import numpy as np
 #from dispersion import _str_to_class
 import dispersion.spectral_data as spectral_data
@@ -38,7 +39,7 @@ from dispersion.io import (Reader, _numeric_to_string_table,
 
 
 
-def _check_table_shape(table, ncols, name):
+def _check_table_shape(table: np.ndarray[Any, Any], ncols: int, name: str) -> None:
     """
     check that numpy array shape has the correct number of columns
     """
@@ -95,13 +96,13 @@ class Material():
 
     '''
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         #parsing arguments
         parsed_args = self._parse_args(kwargs)
         #set inputs and defaults
         file_path = parsed_args["file_path"]
         #self.meta_data = None
-        self.meta_data = {}
+        self.meta_data: dict[str, Any] = {}
         self.meta_data['Reference'] = ""
         self.meta_data['Comment'] = ""
         self.meta_data['Name'] = ""
@@ -110,14 +111,14 @@ class Material():
         self.meta_data['Alias'] = ""
         self.meta_data['MetaComment'] = ""
         self.meta_data['Specification'] = {}
-        self._file_data = None
-        self.data = {'name': "",
-                     'real': None,
-                     'imag': None,
-                     'complex':None}
-        self.options = {'interp_oder':parsed_args["interp_order"]}
-        self.defaults = {'unit':parsed_args["unit"],
-                         'spectrum_type':parsed_args["spectrum_type"]}
+        self._file_data: dict[str, Any] | None = None
+        self.data: dict[str, Any] = {'name': "",
+                                     'real': None,
+                                     'imag': None,
+                                     'complex':None}
+        self.options: dict[str, Any] = {'interp_oder':parsed_args["interp_order"]}
+        self.defaults: dict[str, Any] = {'unit':parsed_args["unit"],
+                                         'spectrum_type':parsed_args["spectrum_type"]}
         #process input arguments
         if file_path is not None:
             reader = Reader(file_path)
@@ -138,7 +139,7 @@ class Material():
 
         self._complete_partial_data()
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         """
         equality theck is very superficial, it just checks if the meta data
         and data name are the same
@@ -157,7 +158,7 @@ class Material():
 
 
 
-    def _parse_args(self, args):
+    def _parse_args(self, args: dict[str, Any]) -> dict[str, Any]:
         """
         validated the dictionary of class inputs
         """
@@ -226,7 +227,7 @@ class Material():
         return inputs
 
     @staticmethod
-    def _check_type(args, names, types):
+    def _check_type(args: dict[str, Any], names: set[str], types: set[type[Any]]) -> None:
         """
         raises TypeError if the names keys in args dict are not in the
         set of types. If name is not in args, place a default value of None.
@@ -245,7 +246,7 @@ class Material():
                 args[arg] = None
 
 
-    def _complete_partial_data(self):
+    def _complete_partial_data(self) -> None:
         """
         if only partial data was provided then set remaining parameters
         to constant value of 0.
@@ -255,7 +256,7 @@ class Material():
         if self.data['imag'] is None:
             self.data['imag'] = Constant(0.0)
 
-    def remove_absorption(self):
+    def remove_absorption(self) -> None:
         """
         sets loss (k or epsi) to constant zero value
 
@@ -266,7 +267,7 @@ class Material():
         """
         self.data['imag'] = Constant(0.0)
 
-    def extrapolate(self, new_spectrum, spline_order=2):
+    def extrapolate(self, new_spectrum: Spectrum, spline_order: int = 2) -> None:
         """extrpolates the material data
 
         extrapolates the material data to cover the range defined by the
@@ -303,7 +304,7 @@ class Material():
                                       "for materials with real and imaginary "+
                                       "parts not independent from each other")
 
-    def _process_fixed_value(self, inputs):
+    def _process_fixed_value(self, inputs: dict[str, Any]) -> None:
         '''use fixed value inputs to set n/k or permittivity
 
         the fixed value is converted to a SpectralData.Constant object and
@@ -333,7 +334,7 @@ class Material():
         else:
             raise RuntimeError("Failed to set a constant value for n,k or eps")
 
-    def _process_model_dict(self, model_dict):
+    def _process_model_dict(self, model_dict: dict[str, Any]) -> None:
         """use model parameter input to set n/k or permittivity
 
         use model_dict to return a SpectralData.Model object and sets the
@@ -396,7 +397,7 @@ class Material():
             raise ValueError("model output <{}> invalid".format(model.output))
 
     @staticmethod
-    def _str_to_class(field):
+    def _str_to_class(field: str) -> type[Any]:
         """evaluates string as a class.
 
         tries to evaluate the given string as a class from the spectral_data
@@ -422,7 +423,7 @@ class Material():
             return identifier
         raise TypeError("%s is not a class." % field)
 
-    def _process_file_data(self, file_dict):
+    def _process_file_data(self, file_dict: dict[str, Any]) -> None:
         """set meta_data and data from dictionary"""
         self._file_data = file_dict
         self.meta_data = {}
@@ -450,7 +451,7 @@ class Material():
             else:
                 raise ValueError("data type {} not supported".format(data_type))
 
-    def _process_table(self, table, identifier, meta_data=None):
+    def _process_table(self, table: np.ndarray[Any, Any], identifier: str, meta_data: dict[str, Any] | None = None) -> None:
         """
         Uses a table(np.ndarray) and metadata to set relevant class attributes.
         """
@@ -491,7 +492,7 @@ class Material():
             self.data['imag'] = self._spec_data_from_table(table[:, [0, 2]])
 
 
-    def _spec_data_from_table(self, data):
+    def _spec_data_from_table(self, data: np.ndarray[Any, Any]) -> Any:
         '''
         Convert table to SpectralData object.
 
@@ -518,7 +519,7 @@ class Material():
         return Interpolation(data, spectrum_type=spec_type,
                              unit=unit)
 
-    def _process_formula_data(self, data_dict):
+    def _process_formula_data(self, data_dict: dict[str, Any]) -> None:
         '''prepare dictionary of data for processing.
 
         create model_dict and call process_model_dict use range and coefficients
@@ -570,9 +571,9 @@ class Material():
         self._process_model_dict(model_dict)
 
 
-    def get_nk_data(self, spectrum,
-                    spectrum_type='wavelength',
-                    unit='meter'):
+    def get_nk_data(self, spectrum: Any,
+                    spectrum_type: str = 'wavelength',
+                    unit: str = 'meter') -> Any:
         '''
         return complex refractive index for a given input spectrum.
 
@@ -617,9 +618,9 @@ class Material():
             complex_val = np.sqrt(complex_val)
         return complex_val
 
-    def get_permittivity(self, spectrum_values,
-                         spectrum_type='wavelength',
-                         unit='meter'):
+    def get_permittivity(self, spectrum_values: Any,
+                         spectrum_type: str = 'wavelength',
+                         unit: str = 'meter') -> Any:
         '''
         return complex permittivity for a given input spectrum.
 
@@ -662,7 +663,7 @@ class Material():
             complex_val = np.power(complex_val, 2)
         return complex_val
 
-    def get_maximum_valid_range(self):
+    def get_maximum_valid_range(self) -> Any:
         """find maximum spectral range that spans real and imaginary data.
 
         Checks both real and imaginary parts of spectral data and finds the
@@ -696,30 +697,30 @@ class Material():
                                self.defaults['unit'])
 
     @staticmethod
-    def utf8_to_ascii(string):
+    def utf8_to_ascii(string: str) -> str:
         """converts a string from utf8 to ascii"""
         uni_str = codecs.encode(string, 'utf-8')
         ascii_str = codecs.decode(uni_str, 'ascii', 'ignore')
         return ascii_str
 
-    def print_reference(self):
+    def print_reference(self) -> None:
         """print material reference"""
         print(self.utf8_to_ascii(self.meta_data['Reference']))
 
-    def print_comment(self):
+    def print_comment(self) -> None:
         """print material comment"""
         print(self.utf8_to_ascii(self.meta_data['Comment']))
 
 
-    def plot_nk_data(self, **kwargs):
+    def plot_nk_data(self, **kwargs: Any) -> None:
         """plots the real and imaginary part of the refractive index"""
         self._plot_data('nk', **kwargs)
 
-    def plot_permittivity(self, **kwargs):
+    def plot_permittivity(self, **kwargs: Any) -> None:
         """plots the real and imaginary part of the permittivity"""
         self._plot_data('permittivity', **kwargs)
 
-    def _plot_data(self, data_label, **kwargs):
+    def _plot_data(self, data_label: str, **kwargs: Any) -> None:
         """internal function used for plotting spectral data"""
         try:
             import matplotlib.pyplot as plt
@@ -759,7 +760,7 @@ class Material():
         xlabel = spectrum.get_type_unit_string()
         plt.xlabel(xlabel)
 
-    def _prepare_plot_data(self, **kwargs):
+    def _prepare_plot_data(self, **kwargs: Any) -> dict[str, Any]:
         """internal function to prepare data for plotting"""
         plot_data = {}
         if 'spectrum_type' not in kwargs:
@@ -786,7 +787,7 @@ class Material():
         plot_data['spectrum'] = spectrum
         return plot_data
 
-    def get_sample_spectrum(self):
+    def get_sample_spectrum(self) -> Spectrum:
         """spectrum which covers the maximum valid range of the material data"""
         max_range = self.get_maximum_valid_range()
         if max_range[0] == 0.0 or max_range[1] == np.inf:
@@ -804,10 +805,10 @@ class Material():
                                 unit=self.defaults['unit'])
         return spectrum
 
-    def prepare_file_dict(self):
+    def prepare_file_dict(self) -> dict[str, Any]:
         #if self._file_data is not None:
         #    return self._file_data
-        file_dict = {}
+        file_dict: dict[str, Any] = {}
         file_dict['MetaData'] = {}
         #file_dict[]
         for key in self.meta_data:
@@ -817,7 +818,7 @@ class Material():
         file_dict['Datasets'] = self.dataset_to_dict()
         return file_dict
 
-    def add_dtype_suffix(self, dtype, data_part):
+    def add_dtype_suffix(self, dtype: str, data_part: str) -> str:
         if self.data['name'] == 'nk':
             if data_part == 'real':
                 dtype += " n"
@@ -837,7 +838,7 @@ class Material():
         return dtype
 
 
-    def dataset_to_dict(self):
+    def dataset_to_dict(self) -> list[dict[str, Any]]:
         """
         generate a file_data type dictionary from this object
 
@@ -856,7 +857,7 @@ class Material():
         if self.data['complex'] is None:
             data_parts = ['real', 'imag']
         else:
-            data_parts = 'complex'
+            data_parts = ['complex']
 
 
         for data_part in data_parts:
@@ -871,7 +872,7 @@ class Material():
         datasets = self.collapse_datasets(datasets)
         return datasets
 
-    def collapse_datasets(self, datasets):
+    def collapse_datasets(self, datasets: list[dict[str, Any]]) -> list[dict[str, Any]]:
         n_collapsable = 0
         for dataset in datasets:
             if dataset['DataType'] == 'tabulated n':
@@ -908,14 +909,14 @@ class Material():
 
 class EffectiveMedium(Material):
 
-    def __init__(self, spectrum, material1, material2, filling_fraction):
-        self.data = {'name': "",
-                     'real': None,
-                     'imag': None,
-                     'complex':None}
-        self.options = {'interp_oder':1}
-        self.defaults = {'unit':'m',
-                         'spectrum_type':'wavelength'}
+    def __init__(self, spectrum: Spectrum, material1: Material, material2: Material, filling_fraction: float) -> None:
+        self.data: dict[str, Any] = {'name': "",
+                                     'real': None,
+                                     'imag': None,
+                                     'complex':None}
+        self.options: dict[str, Any] = {'interp_oder':1}
+        self.defaults: dict[str, Any] = {'unit':'m',
+                                         'spectrum_type':'wavelength'}
         self.spectrum = spectrum
         self.mat1 = material1
         self.mat2 = material2
@@ -926,7 +927,7 @@ class EffectiveMedium(Material):
 
         self.create_effective_data()
 
-    def create_effective_data(self):
+    def create_effective_data(self) -> None:
         """
         this must be implemented in a subclass
         """
@@ -935,19 +936,20 @@ class EffectiveMedium(Material):
 
 class Simple(EffectiveMedium):
 
-    def create_effective_data(self):
+    def create_effective_data(self) -> None:
         eps_base = self.mat1.get_permittivity(self.spectrum)
         eps_incl = self.mat2.get_permittivity(self.spectrum)
         eps_eff = eps_base*(1-self.frac) + eps_incl*(self.frac)
         self.spectrum.convert_to("wavelength", 'm', in_place=True)
-        table = np.vstack([[self.spectrum.values],
-                                [np.real(eps_eff)],
-                                [np.imag(eps_eff)]]).T
+        table_data: Any = [[self.spectrum.values],
+                           [np.real(eps_eff)],
+                           [np.imag(eps_eff)]]
+        table: Any = np.vstack(table_data).T
         self._process_table(table, "eps")
 
 class MaxwellGarnett(EffectiveMedium):
 
-    def create_effective_data(self):
+    def create_effective_data(self) -> None:
         #def get_maxwell_garnet(eps_base, eps_incl, vol_incl):
         small_number_cutoff = 1e-6
         eps_base = self.mat1.get_permittivity(self.spectrum)
@@ -958,14 +960,14 @@ class MaxwellGarnett(EffectiveMedium):
             raise ValueError('effective medium is approximately singular')
         eps_eff = eps_base*factor_up/factor_down
         self.spectrum.convert_to("wavelength", 'm', in_place=True)
-        table = np.vstack([[self.spectrum.values],
+        table: Any = np.vstack([[self.spectrum.values],
                                 [np.real(eps_eff)],
                                 [np.imag(eps_eff)]]).T
         self._process_table(table, "eps")
 
 class Bruggeman(EffectiveMedium):
 
-    def create_effective_data(self):
+    def create_effective_data(self) -> None:
         eps_b = self.mat1.get_permittivity(self.spectrum)
         eps_a = self.mat2.get_permittivity(self.spectrum)
         solution1 = self._get_bruggeman_solution1(eps_b, eps_a)
@@ -978,17 +980,18 @@ class Bruggeman(EffectiveMedium):
         eps_eff[indices2] = solution2[indices2]
         eps_eff[indices1] = solution1[indices1]
         self.spectrum.convert_to("wavelength", 'm', in_place=True)
-        table = np.vstack([[self.spectrum.values],
-                                [np.real(eps_eff)],
-                                [np.imag(eps_eff)]]).T
+        table_data: Any = [[self.spectrum.values],
+                           [np.real(eps_eff)],
+                           [np.imag(eps_eff)]]
+        table: Any = np.vstack(table_data).T
         self._process_table(table, "eps")
 
-    def _get_bruggeman_solution1(self, eps_b, eps_a):
+    def _get_bruggeman_solution1(self, eps_b: Any, eps_a: Any) -> Any:
         q = -0.5*eps_a*eps_b
         p = 0.5*(self.frac*(eps_b-2*eps_a) + (1-self.frac)*(eps_a-2*eps_b) )
         return -p*0.5  + np.sqrt((0.5*p)**2 - q)
 
-    def _get_bruggeman_solution2(self, eps_b, eps_a):
+    def _get_bruggeman_solution2(self, eps_b: Any, eps_a: Any) -> Any:
         q = -0.5*eps_a*eps_b
         p = 0.5*(self.frac*(eps_b-2*eps_a) + (1-self.frac)*(eps_a-2*eps_b) )
         return -p*0.5  - np.sqrt((0.5*p)**2 - q)

@@ -37,6 +37,7 @@ import codecs
 import re
 import tempfile
 from collections import OrderedDict
+from typing import Any
 import numpy as np
 USE_RUAMEL = True
 try:
@@ -50,7 +51,7 @@ except ModuleNotFoundError as exc:
 #USE_RUAMEL = False
 #import yaml
 
-def multi_key(dict_obj, key_set):
+def multi_key(dict_obj: dict[Any, Any], key_set: set[Any]) -> Any:
     for key in key_set:
         if key in dict_obj:
             return dict_obj[key]
@@ -58,7 +59,7 @@ def multi_key(dict_obj, key_set):
         raise KeyError("None of the keys {}".format(key_set) +
                        " were present")
 
-def _numeric_to_string_table(table):
+def _numeric_to_string_table(table: Any) -> str:
     """
     returns a string representation of a numpy array
     """
@@ -68,12 +69,12 @@ def _numeric_to_string_table(table):
     no_indent = no_indent.rstrip().lstrip()
     return no_indent
 
-def _str_table_to_numeric(table):
+def _str_table_to_numeric(table: Any) -> np.ndarray[Any, Any]:
     '''
     takes tabulated data in string form
     and converts to a numpy array
     '''
-
+    numeric_table: Any
     if isinstance(table, np.ndarray):
         numeric_table = table
     elif isinstance(table, str):
@@ -97,7 +98,7 @@ def _str_table_to_numeric(table):
 
 
 
-def validate_table(tabulated_data):
+def validate_table(tabulated_data: np.ndarray[Any, Any]) -> Any:
     '''
     check that spectral part (first column) is
     monotonically increasing to be able to interpolate
@@ -105,7 +106,7 @@ def validate_table(tabulated_data):
     return np.all(tabulated_data[1:, 0] > tabulated_data[:-1, 0])
 
 
-def fix_table(tabulated_data):
+def fix_table(tabulated_data: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
     '''
     throw out rows which break strict monotonicity
     '''
@@ -120,7 +121,7 @@ def fix_table(tabulated_data):
             last_valid = tabulated_data[row, 0]
     return np.array(new_rows).reshape(-1, n_cols)
 
-def read_yaml_file(file_path):
+def read_yaml_file(file_path: str) -> Any:
     """opens yaml file and returns contents as a dict like.
 
     Parameters
@@ -149,7 +150,7 @@ def read_yaml_file(file_path):
                 yaml_data = yaml.safe_load(fpt)
     return yaml_data
 
-def read_yaml_string(string_data):
+def read_yaml_string(string_data: str) -> Any:
     """converts a string in yaml format to a dict like.
 
     Parameters
@@ -181,7 +182,7 @@ def read_yaml_string(string_data):
             yaml_data = yaml.safe_load(string_data)
     return yaml_data
 
-def write_yaml_file(file_path, dict_like):
+def write_yaml_file(file_path: str, dict_like: Any) -> None:
     """write a dict_like object to a file using the given file path.
 
     Parameters
@@ -200,7 +201,7 @@ def write_yaml_file(file_path, dict_like):
         else:
             yaml.dump(dict_like, fpt)
 
-def print_yaml_string(dict_like):
+def print_yaml_string(dict_like: Any) -> None:
     """print a dict_like object to stdout in yaml format.
 
     Parameters
@@ -214,7 +215,7 @@ def print_yaml_string(dict_like):
     else:
         print(yaml.dump(dict_like))
 
-def prepend_text_to_file(file_path, text, extra_line=False):
+def prepend_text_to_file(file_path: str, text: str, extra_line: bool = False) -> None:
     """
     read information from a file and rewrite with text prepended
     """
@@ -231,7 +232,7 @@ def prepend_text_to_file(file_path, text, extra_line=False):
         fpt.write(text)
         fpt.write(current_text)
 
-def valid_file_name(filename):
+def valid_file_name(filename: str) -> bool:
     """
     test if filename is valid
 
@@ -276,15 +277,15 @@ class Reader():
                               'SpectrumType', 'Unit',
                               'Yields'}
 
-    def __init__(self, file_path):
+    def __init__(self, file_path: str) -> None:
         self.file_path = file_path
         fname, extension = os.path.splitext(file_path)
         self.extension = extension
         self.default_file_dict = self._create_default_file_dict()
 
-    def _create_default_file_dict(self):
+    def _create_default_file_dict(self) -> dict[str, Any]:
         """default values for the material data."""
-        file_dict = {'MetaData': {}}
+        file_dict: dict[str, Any] = {'MetaData': {}}
         for mdk in Reader.FILE_META_DATA_KEYS:
             file_dict['MetaData'][mdk] = ""
         file_dict['Datasets'] = [Reader._create_default_data_dict()]
@@ -294,15 +295,15 @@ class Reader():
         return file_dict
 
     @staticmethod
-    def _create_default_data_dict():
+    def _create_default_data_dict() -> dict[str, Any]:
         """default values for a data set."""
-        dataset_dict = {}
+        dataset_dict: dict[str, Any] = {}
         for mdk in Reader.DATASET_META_DATA_KEYS:
             dataset_dict[mdk] = ""
         dataset_dict['Data'] = []
         return dataset_dict
 
-    def read_file(self):
+    def read_file(self) -> dict[str, Any]:
         """reads the material data file from file.
 
         Returns
@@ -320,7 +321,7 @@ class Reader():
                              "{} not supported".format(self.extension) +
                              ", supported extensions are (.yml|.csv|.txt)")
 
-    def _read_text_data(self):
+    def _read_text_data(self) -> dict[str, Any]:
         """read data stored in a .txt, .csv or .nk file."""
         fname, ext = os.path.splitext(self.file_path)
         try:
@@ -350,7 +351,7 @@ class Reader():
         data_dict['Data'] = data
         return data_dict
 
-    def _read_text_comment(self):
+    def _read_text_comment(self) -> list[str]:
         '''
         returns text from contiguous lines in file beginning with #.
         '''
@@ -363,7 +364,7 @@ class Reader():
                     return comment
         return comment
 
-    def _read_text_file(self):
+    def _read_text_file(self) -> dict[str, Any]:
         """
         text files (.txt,.csv,.nk) may only contain tabulated nk data
         plus metadata. Metadata should be at the beginning of the
@@ -418,7 +419,7 @@ class Reader():
                 dataset['DataType'] = 'tabulated n'
         return file_dict
 
-    def _read_yaml_mat_file(self):
+    def _read_yaml_mat_file(self) -> dict[str, Any]:
         '''
         The refractiveindex.info database format
         '''
@@ -433,7 +434,7 @@ class Reader():
         file_dict['MetaData']['MetaComment'] = mcomment
         return file_dict
 
-    def _process_mat_dict(self, file_dict, yaml_dict):
+    def _process_mat_dict(self, file_dict: dict[str, Any], yaml_dict: dict[Any, Any]) -> dict[str, Any]:
         """
         copies raw data from a yaml file to the format used in this package.
 
@@ -469,7 +470,7 @@ class Reader():
                 KeyError("keyword [{}] in file invalid".format(kwd))
         return file_dict
 
-    def _process_mat_data_dict(self, mat_data):
+    def _process_mat_data_dict(self, mat_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """
         creates a list of dicts to generate spectral data sets
 
@@ -584,7 +585,7 @@ class Writer():
     DATASET_META_DATA_KEYS = ['ValidRange', 'DataType',
                               'SpectrumType', 'Unit']
 
-    def __init__(self, file_path, material):
+    def __init__(self, file_path: str, material: Any) -> None:
         self.file_path = file_path
         fname, extension = os.path.splitext(file_path)
         self.extension = extension
@@ -594,8 +595,8 @@ class Writer():
         self.use_rii_aliases = False
 
 
-    def write_file(self, ignore_constant=True,
-                   use_rii_aliases=False):
+    def write_file(self, ignore_constant: bool = True,
+                   use_rii_aliases: bool = False) -> None:
         """
         write the data to the file_path
         """
@@ -619,7 +620,7 @@ class Writer():
                              ", supported extensions are (.yml|.csv|.txt)")
 
 
-    def _write_text_file(self):
+    def _write_text_file(self) -> None:
         """
         writer for .txt, .csv and .nk files
         """
@@ -662,7 +663,7 @@ class Writer():
                    fmt="%.8f")
 
 
-    def _write_yaml_file(self):
+    def _write_yaml_file(self) -> None:
         """
         writer for .yml files
         """
@@ -728,7 +729,7 @@ class Writer():
                           'deposition_temperature',
                           'direction']
             if USE_RUAMEL:
-                yaml_spec = CommentedMap()
+                yaml_spec: Any = CommentedMap()
             else:
                 yaml_spec = {}
             for spec_key in spec_order:

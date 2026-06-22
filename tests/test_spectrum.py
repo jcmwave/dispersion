@@ -41,7 +41,7 @@ def test_from_wavelength():
     assert np.isclose(spectrum3.standard_rep[1], 8.e-2)
 
 
-def test_from_energy():
+def test_to_energy():
     spectrum = Spectrum([1.0, 2.0],
                         spectrum_type='energy',
                         unit='ev')

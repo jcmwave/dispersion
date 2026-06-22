@@ -6,8 +6,9 @@ for specifiying the SI unit of the spectrum (e.g. meter, electronVolt)
 """
 import numpy as np
 import scipy.constants as constants
+from typing import Any
 
-def safe_inverse(values):
+def safe_inverse(values: Any) -> Any:
     '''
     returns the inverse of a scalar or array while
     converting values of 0 to inf and values of inf to 0
@@ -18,7 +19,7 @@ def safe_inverse(values):
         inverse = safe_inverse_scalar(values)
     return inverse
 
-def safe_inverse_array(values):
+def safe_inverse_array(values: Any) -> Any:
     '''
     takes the inverse of an array while converting values of 0 to inf
     and values of inf to 0
@@ -32,7 +33,7 @@ def safe_inverse_array(values):
     inverse[safe_inv_ind] = 1.0/values[safe_inv_ind]
     return inverse
 
-def safe_inverse_scalar(value):
+def safe_inverse_scalar(value: Any) -> Any:
     '''
     takes the inverse of a scalar while converting values of 0 to inf
     and values of inf to 0
@@ -44,7 +45,7 @@ def safe_inverse_scalar(value):
     else:
         return 1.0/value
 
-def frequency_to_standard(unit, values):
+def frequency_to_standard(unit: str, values: Any) -> Any:
     """converts frequency values to standardised representation"""
     if not unit == 'hz':
         raise NotImplementedError("support for frequency units other " +
@@ -54,7 +55,7 @@ def frequency_to_standard(unit, values):
     return converted_values
 
 
-def energy_to_standard(unit, values):
+def energy_to_standard(unit: str, values: Any) -> Any:
     """converts energy values to standardised representation"""
     if not unit == 'ev':
         raise NotImplementedError("support for energy units other " +
@@ -64,7 +65,7 @@ def energy_to_standard(unit, values):
     return converted_values
 
 
-def ang_freq_to_standard(unit, values):
+def ang_freq_to_standard(unit: str, values: Any) -> Any:
     """converts angular frequency values to standardised representation"""
     if not unit == '1/s':
         raise NotImplementedError("support for angular frequency " +
@@ -75,7 +76,7 @@ def ang_freq_to_standard(unit, values):
     return converted_values
 
 
-def wavenumber_to_standard(unit, values):
+def wavenumber_to_standard(unit: str, values: Any) -> Any:
     """converts wavenumber values to standardised representation"""
     if not unit == '1/cm':
         raise NotImplementedError("support for wavenumber units " +
@@ -85,7 +86,7 @@ def wavenumber_to_standard(unit, values):
     return converted_values
 
 
-def wavelength_to_standard(unit, values):
+def wavelength_to_standard(unit: str, values: Any) -> Any:
     """converts wavelength values to standardised representation"""
     if unit == 'nm':
         converted_values = values*1e-9
@@ -99,7 +100,7 @@ def wavelength_to_standard(unit, values):
         converted_values = values
     return converted_values
 
-def to_wavelength(unit, values):
+def to_wavelength(unit: str, values: Any) -> Any:
     """converts values from standard to wavelength representation"""
     if unit == 'm':
         converted_values = values
@@ -113,7 +114,7 @@ def to_wavelength(unit, values):
         converted_values = np.round(values*1e10, decimals=13)
     return converted_values
 
-def to_frequency(unit, values):
+def to_frequency(unit: str, values: Any) -> Any:
     """converts values from standard to frequency representation"""
     if not unit == 'hz':
         raise NotImplementedError("support for frequency units " +
@@ -121,7 +122,7 @@ def to_frequency(unit, values):
     inverse = safe_inverse(values)
     return constants.c * inverse
 
-def to_energy(unit, values):
+def to_energy(unit: str, values: Any) -> Any:
     """converts values from standard to energy representation"""
     if not unit == 'ev':
         raise NotImplementedError("support for energy units " +
@@ -129,7 +130,7 @@ def to_energy(unit, values):
     inverse = safe_inverse(values)
     return np.round((constants.h*constants.c/(constants.e))*inverse, decimals=9)
 
-def to_ang_freq(unit, values):
+def to_ang_freq(unit: str, values: Any) -> Any:
     """converts values from standard to angular frequency representation"""
     if not unit == '1/s':
         raise NotImplementedError("support for angular frequency units " +
@@ -137,7 +138,7 @@ def to_ang_freq(unit, values):
     inverse = safe_inverse(values)
     return 2*np.pi*constants.c*inverse
 
-def to_wavenumber(unit, values):
+def to_wavenumber(unit: str, values: Any) -> Any:
     """converts values from standard to wavenumber representation"""
     if not unit == '1/cm':
         raise NotImplementedError("support for wavenumber units" +
@@ -176,7 +177,7 @@ class Spectrum(object):
                      '1/cm': '1/cm',
                      'a':u'Å'}
 
-    def __init__(self, values, spectrum_type='wavelength', unit='m'):
+    def __init__(self, values: Any, spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         self.spectrum_type = spectrum_type.lower()
         if self.spectrum_type not in Spectrum.SPECTRUM_TYPES:
             spectral_types = list(Spectrum.SPECTRUM_TYPES.keys())
@@ -195,7 +196,7 @@ class Spectrum(object):
         self.standardise_values(values)
 
     @staticmethod
-    def standardise_unit(spectrum_type, unit):
+    def standardise_unit(spectrum_type: str, unit: str) -> str:
         """takes a spectrum_type and unit string and returns them in a
         standardised form"""
         valid = False
@@ -212,13 +213,13 @@ class Spectrum(object):
                              "are {}".format(s_types[spectrum_type]))
         return unit_type
 
-    def get_type_unit_string(self):
+    def get_type_unit_string(self) -> str:
         """formats the unit and spectrum_type for display as an axis label"""
         unit_str = self.display_string(self.unit)
         type_str = self.spectrum_type
         return "{} ({})".format(type_str, unit_str)
 
-    def contains(self, other):
+    def contains(self, other: "Spectrum") -> bool:
         """detects if the values of another Spectrum object are
         completely contained within the range of the values defined
         in this Spectrum object"""
@@ -245,7 +246,7 @@ class Spectrum(object):
         return True
 
     @staticmethod
-    def check_type(type_to_check, is_type):
+    def check_type(type_to_check: str, is_type: str) -> bool:
         """test if two spectrum_type strings are equal taking aliases
         into account"""
         test_str = type_to_check.lower()
@@ -256,18 +257,18 @@ class Spectrum(object):
         return test_str == is_type
 
     @staticmethod
-    def check_unit(unit, is_unit):
+    def check_unit(unit: str, is_unit: str) -> bool:
         """test if two unit strings are equal taking aliases
         into account"""
         test_str = unit.lower()
         return test_str == is_unit
 
     @staticmethod
-    def display_string(unit):
+    def display_string(unit: str) -> str:
         """gets the SI standard form of a unit string for printing"""
         return Spectrum.DISPLAY_NAMES[unit]
 
-    def standardise_values(self, values):
+    def standardise_values(self, values: Any) -> None:
         """check if we need to convert the value in order to obtain
         the wavelength/meter representation"""
         if not (self.spectrum_type == 'wavelength' and
@@ -278,7 +279,7 @@ class Spectrum(object):
             self.standard_rep = values
 
     @staticmethod
-    def convert_from(spectrum_type, unit, values):
+    def convert_from(spectrum_type: str, unit: str, values: Any) -> Any:
         """
         converts units from given type into wavelength/meter representation
         """
@@ -294,7 +295,7 @@ class Spectrum(object):
         converted_values = convert_methods[spectrum_type](unit, values)
         return converted_values
 
-    def convert_to(self, spectrum_type, unit, in_place=False):
+    def convert_to(self, spectrum_type: str, unit: str, in_place: bool = False) -> Any:
         """
         converts units from wavelength/meter representation to given type/unit
         """

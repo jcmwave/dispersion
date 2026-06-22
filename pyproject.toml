@@ -98,6 +98,9 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+dispersion = ["py.typed"]
+
 [tool.setuptools_scm]
 write_to = "src/dispersion/_version.py"
 

@@ -1,6 +1,7 @@
 """provides functions for reading and writing the configuration file."""
 #import sys
 import os
+from typing import Any
 from warnings import warn
 from dispersion.io import (read_yaml_file, read_yaml_string,
                            write_yaml_file, valid_file_name)
@@ -13,7 +14,7 @@ else:
                   " Configuration file location unknown.")
 
 
-def validate_config(config):
+def validate_config(config: dict[str, Any]) -> None:
     """
     validates the data types of the configuration
 
@@ -40,7 +41,7 @@ def validate_config(config):
     check_type(ref_spec['SpectrumType'],str)
     check_type(ref_spec['Unit'],str)
 
-def check_type(value, val_type):
+def check_type(value: Any, val_type: type[Any]) -> None:
     """
     checks if value isinstance of val_type, if not raise exception
     """
@@ -50,7 +51,7 @@ def check_type(value, val_type):
                          ", not {}".format(type(value)))
 
 
-def default_config():
+def default_config() -> dict[str, Any]:
     """provides default values for the configuration.
 
     Returns
@@ -74,7 +75,7 @@ def default_config():
     config = read_yaml_string(yaml_str)
     return config
 
-def _get_user_config_dir():
+def _get_user_config_dir() -> str:
     if PLATFORM == 'Windows':
         user_dir = os.environ["LOCALAPPDATA"]
         config_dir = os.path.join(user_dir, "dispersion")
@@ -86,11 +87,11 @@ def _get_user_config_dir():
         os.mkdir(config_dir)
     return config_dir
 
-def _get_package_dir():
+def _get_package_dir() -> str:
     dir_path = os.path.dirname(os.path.realpath(__file__))
     return dir_path
 
-def _get_config_dir():
+def _get_config_dir() -> str:
     user_dir = _get_user_config_dir()
     file_path = os.path.join(user_dir, 'config.yaml')
     if os.path.isfile(file_path):
@@ -103,7 +104,7 @@ def _get_config_dir():
                      "unable to load configuration file.")
 
 
-def write_config(config, dir_path=None):
+def write_config(config: dict[str, Any], dir_path: str | None = None) -> None:
     """write the configuration data to file.
 
     Parameters
@@ -120,7 +121,7 @@ def write_config(config, dir_path=None):
     file_path = os.path.join(dir_path, 'config.yaml')
     write_yaml_file(file_path, config)
 
-def read_config():
+def read_config() -> dict[str, Any]:
     """read the configuration data from file.
 
     Returns
@@ -133,7 +134,7 @@ def read_config():
     config = read_yaml_file(file_path)
     return config
 
-def get_config():
+def get_config() -> dict[str, Any]:
     """get the configuration data.
 
     attempt to read the configuration from file, if not found then return

@@ -6,11 +6,13 @@ import argparse
 import os
 import numpy as np
 import warnings
+from collections.abc import Callable, Sequence
+from typing import Any
 from dispersion import __version__, Material, Writer, Interpolation, Catalogue
 from dispersion.config import default_config, write_config, _get_user_config_dir
 from dispersion.io import valid_file_name
 
-def get_root_dir(conf):
+def get_root_dir(conf: dict[str, Any]) -> list[Any]:
     """
     get the root dir from the user
     """
@@ -21,7 +23,7 @@ def get_root_dir(conf):
     data_name = "root directory"
     return ask_and_confirm(question, default, validator, data_name)
 
-def get_catalogue_name(conf):
+def get_catalogue_name(conf: dict[str, Any]) -> list[Any]:
     """
     get the catalogue file name from the user
     """
@@ -32,7 +34,7 @@ def get_catalogue_name(conf):
     data_name = "catalogue file name"
     return ask_and_confirm(question, default, validator, data_name)
 
-def ask_and_confirm(question, default, validator, data_name, confirm=True):
+def ask_and_confirm(question: str, default: str, validator: Callable[[str], bool], data_name: str, confirm: bool = True) -> list[Any]:
     """
     Returns
     -------
@@ -58,7 +60,7 @@ def ask_and_confirm(question, default, validator, data_name, confirm=True):
     return [user_input, get_confirmation(confirmation_question)]
 
 
-def ask(question, default, validator):
+def ask(question: str, default: str, validator: Callable[[str], bool]) -> str:
     """
     ask for user input with default value and then validate
     """
@@ -73,7 +75,7 @@ def ask(question, default, validator):
             print("input is not valid")
     return user_input
 
-def get_confirmation(question):
+def get_confirmation(question: str) -> bool:
     """
     get a yes/no answer to a question
     """
@@ -90,7 +92,7 @@ def get_confirmation(question):
     return confirmed_input
 
 
-def install_modules(conf):
+def install_modules(conf: dict[str, Any]) -> dict[str, Any]:
     """
     make a subfolder for each module and ask to download files
     """
@@ -115,12 +117,12 @@ def install_modules(conf):
                 conf['Modules'][module] = success
     return conf
 
-def install_userdata(module_dir):
+def install_userdata(module_dir: str) -> bool:
     make_example_txt(module_dir)
     make_example_yaml(module_dir)
     return True
 
-def make_example_txt(dir_path):
+def make_example_txt(dir_path: str) -> None:
     test_data = np.array([[400., 1.7, 0.1],
                           [500., 1.6, 0.05],
                           [600., 1.5, 0.0],
@@ -139,7 +141,7 @@ def make_example_txt(dir_path):
     write = Writer(filepath, mat)
     write.write_file()
 
-def make_example_yaml(dir_path):
+def make_example_yaml(dir_path: str) -> None:
     model_params = {'name': 'Sellmeier',
                     'specrtrum_type':'wavelength',
                     'unit':'micrometer',
@@ -166,7 +168,7 @@ def make_example_yaml(dir_path):
     write = Writer(filepath, mat)
     write.write_file()
 
-def install_rii(module_dir, ask_confirm=True):
+def install_rii(module_dir: str, ask_confirm: bool = True) -> bool:
     """
     download the refractive index info database from github
     """
@@ -201,14 +203,14 @@ def install_rii(module_dir, ask_confirm=True):
             return False
     return True
 
-def maybe_rebuild_catalogue(conf):
+def maybe_rebuild_catalogue(conf: dict[str, Any]) -> None:
     question = "rebuild catalogue? [y/n]> "
     rebuild = get_confirmation(question)
     if rebuild:
         cat = Catalogue(config=conf, rebuild= 'All')
         cat.save_to_file()
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Create a dispersion configuration and material database."
     )
