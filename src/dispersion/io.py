@@ -33,7 +33,6 @@ Writer
 """
 import os
 import sys
-import codecs
 import re
 import tempfile
 import shutil
@@ -341,7 +340,7 @@ class Reader():
         returns text from contiguous lines in file beginning with #.
         '''
         comment = []
-        with codecs.open(self.file_path, 'r', 'utf-8') as fpt:
+        with open(self.file_path, 'r', encoding='utf-8') as fpt:
             for line in fpt:
                 if line[0] == "#" or line[0] == ';':
                     comment.append(line[1:].rstrip("\n\r"))
