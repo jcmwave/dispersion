@@ -96,8 +96,10 @@ def wavelength_to_standard(unit: str, values: Any) -> Any:
         converted_values = values*1e-6
     elif unit =='a':
         converted_values = values*1e-10
-    else:
+    elif unit == "m":
         converted_values = values
+    else:
+        raise ValueError(f"unknown wavelength unit for conversion {unit}")
     return converted_values
 
 def to_wavelength(unit: str, values: Any) -> Any:
@@ -112,6 +114,8 @@ def to_wavelength(unit: str, values: Any) -> Any:
         converted_values = np.round(values*1e6, decimals=9)
     elif unit == 'a':
         converted_values = np.round(values*1e10, decimals=13)
+    else:
+        raise ValueError(f"unknown wavelength unit for conversion {unit}")
     return converted_values
 
 def to_frequency(unit: str, values: Any) -> Any:
