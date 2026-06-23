@@ -37,6 +37,47 @@ This is an example of the text file format,
 - .txt and .nk files expect tab separated columns, .csv files should use comma
   separated columns.
 
+Headerless Text Files
+---------------------
+Text files can also be loaded without a metadata header. When a text file has
+no header, or only a partial header, the reader preserves existing metadata and
+fills missing dataset metadata from the reader defaults.
+
+- ``SpectrumType`` defaults to ``wavelength``.
+- ``Unit`` defaults to ``nanometer``.
+- ``DataType`` is inferred from the number of data columns: two columns become
+  ``tabulated n`` and three columns become ``tabulated nk``.
+- Files with another number of columns require an explicit ``default_data_type``.
+
+The generated header text is available after reading the file,
+::
+
+  from dispersion import Reader
+
+  reader = Reader("my_data.txt", default_unit="micrometer")
+  reader.read_file()
+  print(reader.generated_header_text)
+
+For convenience, the generated header can be written to a sidecar file without
+changing the original data file,
+::
+
+  reader.write_header_sidecar()
+
+or prepended to the original file explicitly. By default this creates a backup
+copy next to the original file before editing it,
+::
+
+  reader.prepend_generated_header()
+
+When using ``Material`` directly, the same defaults are passed to the reader,
+::
+
+  from dispersion import Material
+
+  material = Material(file_path="my_data.txt", unit="micrometer")
+  print(material.generated_header_text)
+
 YAML File
 ---------
 This is an example of the yaml file format,

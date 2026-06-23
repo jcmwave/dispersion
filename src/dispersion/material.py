@@ -117,6 +117,7 @@ class Material():
         self.meta_data['MetaComment'] = ""
         self.meta_data['Specification'] = {}
         self._file_data: dict[str, Any] | None = None
+        self.generated_header_text = ""
         self.data: dict[str, Any] = {'name': "",
                                      'real': None,
                                      'imag': None,
@@ -127,8 +128,11 @@ class Material():
                                          'spectrum_type':parsed_args["spectrum_type"]}
         #process input arguments
         if file_path is not None:
-            reader = Reader(file_path)
+            reader = Reader(file_path,
+                            default_spectrum_type=parsed_args["spectrum_type"],
+                            default_unit=parsed_args["unit"])
             file_data = reader.read_file()
+            self.generated_header_text = reader.generated_header_text
             self._process_file_data(file_data)
         elif parsed_args['model_kw'] is not None:
             self._process_model_dict(parsed_args['model_kw'])

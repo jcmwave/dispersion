@@ -38,7 +38,7 @@ classifiers = [
 dependencies = [
     "numpy",
     "pandas",
-    "PyYAML",
+    "ruamel.yaml",
     "scipy",
 ]
 
@@ -48,9 +48,6 @@ plot = [
 ]
 rii = [
     "GitPython",
-]
-yaml-roundtrip = [
-    "ruamel.yaml",
 ]
 interactive = [
     "qgrid",

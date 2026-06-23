@@ -36,20 +36,13 @@ import sys
 import codecs
 import re
 import tempfile
-from collections import OrderedDict
+import shutil
 from typing import Any
 import numpy as np
-USE_RUAMEL = True
-try:
-    from ruamel.yaml import YAML
-    from ruamel.yaml import scalarstring
-    from ruamel.yaml.comments import CommentedMap
-except ModuleNotFoundError as exc:
-    USE_RUAMEL = False
-    import yaml
+from ruamel.yaml import YAML
+from ruamel.yaml import scalarstring
+from ruamel.yaml.comments import CommentedMap
 #from dispersion.material import _str_table_to_numeric
-#USE_RUAMEL = False
-#import yaml
 
 def multi_key(dict_obj: dict[Any, Any], key_set: set[Any]) -> Any:
     for key in key_set:
@@ -131,23 +124,12 @@ def read_yaml_file(file_path: str) -> Any:
 
     Returns
     -------
-    dict or OrderedDict
+    dict-like
         the data from the yaml file
-
-    Notes
-    -----
-    If USE_RUAMEL is true an OrderedDict is returned, otherwise a dict is
-    returned.
     """
     with open(file_path, 'r', encoding="utf-8") as fpt:
-        if USE_RUAMEL:
-            yaml_obj = YAML()
-            yaml_data = yaml_obj.load(fpt)
-        else:
-            try:
-                yaml_data = yaml.load(fpt, Loader=yaml.FullLoader)
-            except:
-                yaml_data = yaml.safe_load(fpt)
+        yaml_obj = YAML()
+        yaml_data = yaml_obj.load(fpt)
     return yaml_data
 
 def read_yaml_string(string_data: str) -> Any:
@@ -160,26 +142,16 @@ def read_yaml_string(string_data: str) -> Any:
 
     Returns
     -------
-    dict or OrderedDict
+    dict-like
         the data from the yaml file
 
     Warnings
     --------
     No attempt is made to check if string_data is in correct yaml format.
 
-    Notes
-    -----
-    If USE_RUAMEL is true an OrderedDict is returned, otherwise a dict is
-    returned.
     """
-    if USE_RUAMEL:
-        yaml_obj = YAML()
-        yaml_data = yaml_obj.load(string_data)
-    else:
-        try:
-            yaml_data = yaml.load(string_data, Loader=yaml.FullLoader)
-        except:
-            yaml_data = yaml.safe_load(string_data)
+    yaml_obj = YAML()
+    yaml_data = yaml_obj.load(string_data)
     return yaml_data
 
 def write_yaml_file(file_path: str, dict_like: Any) -> None:
@@ -189,31 +161,25 @@ def write_yaml_file(file_path: str, dict_like: Any) -> None:
     ----------
     file_path: str
         path with file name and extension
-    dict_like: dict or OrderedDict
+    dict_like: dict-like
         the data to be written to file
     """
     with open(file_path, 'w', encoding='utf8') as fpt:
-        if USE_RUAMEL:
-            yaml_obj = YAML()
-            yaml_obj.indent(mapping=4, sequence=4, offset=2)
-            scalarstring.walk_tree(dict_like)
-            yaml_obj.dump(dict_like, fpt)
-        else:
-            yaml.dump(dict_like, fpt)
+        yaml_obj = YAML()
+        yaml_obj.indent(mapping=4, sequence=4, offset=2)
+        scalarstring.walk_tree(dict_like)
+        yaml_obj.dump(dict_like, fpt)
 
 def print_yaml_string(dict_like: Any) -> None:
     """print a dict_like object to stdout in yaml format.
 
     Parameters
     ----------
-    dict_like: dict or OrderedDict
+    dict_like: dict-like
         the data to be written to printed
     """
-    if USE_RUAMEL:
-        yaml_obj = YAML()
-        yaml_obj.dump(dict_like, sys.stdout)
-    else:
-        print(yaml.dump(dict_like))
+    yaml_obj = YAML()
+    yaml_obj.dump(dict_like, sys.stdout)
 
 def prepend_text_to_file(file_path: str, text: str, extra_line: bool = False) -> None:
     """
@@ -277,10 +243,28 @@ class Reader():
                               'SpectrumType', 'Unit',
                               'Yields'}
 
-    def __init__(self, file_path: str) -> None:
+    TEXT_FILE_META_DATA_KEYS = ['Reference', 'Author',
+                                'FullName', 'Name', 'Comment']
+
+    TEXT_DATASET_META_DATA_KEYS = ['SpectrumType', 'Unit', 'DataType']
+
+    TEXT_KEY_ALIASES = {"Reference": "REFERENCES",
+                        "Author": "AUTHOR",
+                        "FullName": "FULLNAME",
+                        "Name": "NAME",
+                        "Comment": "COMMENTS"}
+
+    def __init__(self, file_path: str,
+                 default_spectrum_type: str = 'wavelength',
+                 default_unit: str = 'nanometer',
+                 default_data_type: str | None = None) -> None:
         self.file_path = file_path
         fname, extension = os.path.splitext(file_path)
         self.extension = extension
+        self.default_spectrum_type = default_spectrum_type
+        self.default_unit = default_unit
+        self.default_data_type = default_data_type
+        self.generated_header_text = ""
         self.default_file_dict = self._create_default_file_dict()
 
     def _create_default_file_dict(self) -> dict[str, Any]:
@@ -348,6 +332,7 @@ class Reader():
         except IOError as exc:
             raise exc
         data_dict = self._create_default_data_dict()
+        data = np.atleast_2d(data)
         data_dict['Data'] = data
         return data_dict
 
@@ -413,11 +398,89 @@ class Reader():
         dataset = file_dict['Datasets'][0]
 
         if dataset['DataType'] == "":
-            if dataset['Data'].shape[1] == 3:
-                dataset['DataType'] = 'tabulated nk'
-            elif dataset['Data'].shape[1] == 2:
-                dataset['DataType'] = 'tabulated n'
+            dataset['DataType'] = self._guess_text_data_type(dataset['Data'])
+        if dataset['SpectrumType'] == "":
+            dataset['SpectrumType'] = self.default_spectrum_type
+        if dataset['Unit'] == "":
+            dataset['Unit'] = self.default_unit
+        self.generated_header_text = self._format_text_header(file_dict)
         return file_dict
+
+    def _guess_text_data_type(self, data: np.ndarray[Any, Any]) -> str:
+        """Infer the tabulated data type from the number of columns."""
+        if self.default_data_type is not None:
+            return self.default_data_type
+        if data.shape[1] == 3:
+            return 'tabulated nk'
+        if data.shape[1] == 2:
+            return 'tabulated n'
+        raise ValueError("cannot infer DataType from text file with " +
+                         "{} columns".format(data.shape[1]))
+
+    def _format_text_header(self, file_dict: dict[str, Any]) -> str:
+        """Return canonical comment-prefixed header text for a text file."""
+        header = ""
+        meta_data = file_dict['MetaData']
+        dataset = file_dict['Datasets'][0]
+        for key in Reader.TEXT_FILE_META_DATA_KEYS:
+            if key in meta_data and meta_data[key] != "":
+                alias = Reader.TEXT_KEY_ALIASES[key]
+                header += "{}: {}\n".format(alias, meta_data[key])
+        for key in Reader.TEXT_DATASET_META_DATA_KEYS:
+            if key in dataset and dataset[key] != "":
+                header += "{}: {}\n".format(key.upper(), dataset[key])
+        return self._comment_header_text(header)
+
+    def _comment_header_text(self, text: str) -> str:
+        """Prefix header lines with the comment character for this file type."""
+        comment_char = ';' if self.extension == '.nk' else '#'
+        header_lines = []
+        for line in text.rstrip('\n').split('\n'):
+            header_lines.append("{} {}".format(comment_char, line))
+        if len(header_lines) == 0:
+            return ""
+        return "\n".join(header_lines) + "\n"
+
+    def write_header_sidecar(self, sidecar_path: str | None = None) -> str:
+        """Write generated header text to a sidecar file and return its path."""
+        if self.generated_header_text == "":
+            raise ValueError("read_file must be called before writing a header")
+        if sidecar_path is None:
+            sidecar_path = self.file_path + ".dispersion-header"
+        with open(sidecar_path, 'w', encoding='utf8') as fpt:
+            fpt.write(self.generated_header_text)
+        return sidecar_path
+
+    def prepend_generated_header(self, backup: bool = True,
+                                 backup_path: str | None = None) -> str | None:
+        """Prepend generated header text to the data file.
+
+        Parameters
+        ----------
+        backup:
+            If True, copy the original file before changing it.
+        backup_path:
+            Optional backup file path. Defaults to ``<file>.bak``.
+
+        Returns
+        -------
+        str or None
+            The backup path if a backup was created, otherwise None.
+        """
+        if self.generated_header_text == "":
+            raise ValueError("read_file must be called before prepending a header")
+        if backup:
+            if backup_path is None:
+                backup_path = self.file_path + ".bak"
+            shutil.copy2(self.file_path, backup_path)
+        with open(self.file_path, 'r', encoding='utf8') as fpt:
+            current_text = fpt.read()
+        with open(self.file_path, 'w', encoding='utf8') as fpt:
+            fpt.write(self.generated_header_text)
+            fpt.write(current_text)
+        if backup:
+            return backup_path
+        return None
 
     def _read_yaml_mat_file(self) -> dict[str, Any]:
         '''
@@ -728,10 +791,7 @@ class Writer():
                           'pressure',
                           'deposition_temperature',
                           'direction']
-            if USE_RUAMEL:
-                yaml_spec: Any = CommentedMap()
-            else:
-                yaml_spec = {}
+            yaml_spec: Any = CommentedMap()
             for spec_key in spec_order:
                 for key, val in specs.items():
                     if spec_key == key:

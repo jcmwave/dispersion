@@ -1,6 +1,5 @@
 import numpy as np
 import sys
-import warnings
 try:
     from dispersion._version import __version__
 except ImportError:
@@ -31,13 +30,3 @@ try:
     config = get_config()
 except ValueError:
     config = default_config()
-
-try:
-    from ruamel.yaml import YAML
-    from ruamel.yaml import scalarstring
-    from ruamel.yaml.comments import CommentedMap
-except ModuleNotFoundError as exc:
-    if config['WarnMissingPackages']:
-        warnings.warn("preferred yaml package ruamel.yaml not installed, " +
-                      "falling back to PyYAML, writing yaml files may give " +
-                      "inconsistent round trip results")
