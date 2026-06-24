@@ -51,6 +51,31 @@ def test_property_channel_api(spectrum):
     assert np.isclose(nk, 2.0 + 0.5j)
     assert np.isclose(eps, (2.0 + 0.5j) ** 2)
 
+
+def test_tabulated_material_passes_interp_order_to_dataset():
+    data = np.array([[0.4, 1.4],
+                     [0.5, 1.5],
+                     [0.6, 1.6]])
+
+    md = Material(tabulated_n=data,
+                  spectrum_type='wavelength',
+                  unit='micrometer',
+                  interp_order=0)
+
+    assert md.data['real'].interp_order == 0
+
+
+def test_material_rejects_invalid_interp_order():
+    data = np.array([[0.4, 1.4],
+                     [0.5, 1.5],
+                     [0.6, 1.6]])
+
+    with pytest.raises(TypeError, match="interp_order"):
+        Material(tabulated_n=data,
+                 spectrum_type='wavelength',
+                 unit='micrometer',
+                 interp_order='linear')
+
 def test_from_yml_file(spectrum, material_files):
     md = Material(file_path=str(material_files["yml"]),
                   spectrum_type='wavelength',

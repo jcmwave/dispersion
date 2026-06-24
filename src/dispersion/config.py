@@ -32,10 +32,12 @@ def validate_config(config: dict[str, Any]) -> None:
                       " <{}>".format(config['File']))
     check_type(config['Interactive'],bool)
     check_type(config['WarnMissingPackages'],bool)
-    assert "Modules" in config
+    if "Modules" not in config:
+        raise KeyError("config is missing required key Modules")
     for value in config['Modules'].values():
         check_type(value,bool)
-    assert "ReferenceSpectrum" in config
+    if "ReferenceSpectrum" not in config:
+        raise KeyError("config is missing required key ReferenceSpectrum")
     ref_spec = config['ReferenceSpectrum']
     check_type(ref_spec['Value'],float)
     check_type(ref_spec['SpectrumType'],str)

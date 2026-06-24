@@ -24,9 +24,10 @@ def safe_inverse_array(values: Any) -> Any:
     takes the inverse of an array while converting values of 0 to inf
     and values of inf to 0
     '''
-    inverse = np.array(values)
-    zero_ind = np.isclose(values,0.0)
-    inf_ind = np.isclose(values,np.inf)
+    values = np.array(values, dtype=float, copy=False)
+    inverse = np.array(values, copy=True)
+    zero_ind = values == 0.0
+    inf_ind = values == np.inf
     safe_inv_ind = ~ (zero_ind | inf_ind)
     inverse[zero_ind] = np.inf
     inverse[inf_ind] = 0.0
@@ -147,8 +148,8 @@ def to_wavenumber(unit: str, values: Any) -> Any:
     if not unit == '1/cm':
         raise NotImplementedError("support for wavenumber units" +
                                   " other than 1/cm not implemented")
-    inverse = safe_inverse(values*1e-2)
-    return 2*np.pi*inverse
+    inverse = safe_inverse(values)
+    return 2*np.pi*inverse*1e-2
 
 class Spectrum(object):
     '''
@@ -192,7 +193,7 @@ class Spectrum(object):
         if isinstance(values, (list, tuple)):
             values = np.array(values)
         if not ( isinstance(values, np.ndarray) or
-                 isinstance(values, float)):
+                 isinstance(values, (float, int, np.number))):
             raise ValueError("values must be array like or float")
 
         self.values = values

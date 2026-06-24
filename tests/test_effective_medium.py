@@ -30,6 +30,16 @@ def test_simple_effective_medium_linearly_mixes_permittivity(spectrum, materials
     assert np.isclose(eps, 1.75 + 0.0j)
 
 
+def test_effective_medium_does_not_mutate_input_spectrum(spectrum, materials):
+    base, inclusion = materials
+
+    Simple(spectrum, base, inclusion, filling_fraction=0.25)
+
+    assert spectrum.unit == "nm"
+    assert spectrum.spectrum_type == "wavelength"
+    assert np.allclose(spectrum.values, [500.0, 600.0])
+
+
 def test_maxwell_garnett_returns_base_material_for_zero_fraction(
     spectrum,
     materials,

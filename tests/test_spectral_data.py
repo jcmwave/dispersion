@@ -18,6 +18,31 @@ def test_interpolation():
     spectrum = Spectrum(800e-9)
     assert np.isclose(spec_data.evaluate(spectrum),1.4)
 
+def test_interpolation_clips_lower_bound_roundoff():
+    data = np.array([[5.000000000000001e-7, 1.2],
+                     [6.0e-7, 1.4]])
+    spec_data = Interpolation(data, unit='meter')
+    spectrum = Spectrum(500e-9)
+
+    assert np.isclose(spec_data.evaluate(spectrum), 1.2)
+
+def test_interpolation_clips_upper_bound_roundoff():
+    data = np.array([[5.0e-7, 1.2],
+                     [5.999999999999999e-7, 1.4]])
+    spec_data = Interpolation(data, unit='meter')
+    spectrum = Spectrum(600e-9)
+
+    assert np.isclose(spec_data.evaluate(spectrum), 1.4)
+
+def test_interpolation_still_rejects_out_of_range_values():
+    data = np.array([[5.0e-7, 1.2],
+                     [6.0e-7, 1.4]])
+    spec_data = Interpolation(data, unit='meter')
+    spectrum = Spectrum(499e-9)
+
+    with pytest.raises(ValueError, match="evaluation requested"):
+        spec_data.evaluate(spectrum)
+
 def test_sellmeier():
     model_parameters = [0, 0.6961663, 0.0684043, 0.4079426,
                       0.1162414, 0.8974794, 9.896161]

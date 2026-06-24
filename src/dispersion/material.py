@@ -123,7 +123,7 @@ class Material():
                                      'imag': None,
                                      'complex':None}
         self.properties: dict[OpticalProperty, OpticalPropertyChannel] = {}
-        self.options: dict[str, Any] = {'interp_oder':parsed_args["interp_order"]}
+        self.options: dict[str, Any] = {'interp_order':parsed_args["interp_order"]}
         self.defaults: dict[str, Any] = {'unit':parsed_args["unit"],
                                          'spectrum_type':parsed_args["spectrum_type"]}
         #process input arguments
@@ -206,7 +206,7 @@ class Material():
             inputs['interp_order'] = 1
         # pylint: disable=no-member
         # bug in pylint does not recognise numpy data types
-        int_args = {'interp_oder'}
+        int_args = {'interp_order'}
         int_types = {int}
         self._check_type(inputs, int_args, int_types)
 
@@ -572,9 +572,10 @@ class Material():
             return Constant(data[0, 1],
                             valid_range=(data[0, 0], data[0, 0]),
                             spectrum_type=spec_type, unit=unit)
-        
+
         return Interpolation(data, spectrum_type=spec_type,
-                             unit=unit)
+                             unit=unit,
+                             interp_order=self.options['interp_order'])
 
     def _process_formula_data(self, data_dict: dict[str, Any]) -> None:
         '''prepare dictionary of data for processing.
@@ -935,10 +936,15 @@ class EffectiveMedium(Material):
                                      'imag': None,
                                      'complex':None}
         self.properties: dict[OpticalProperty, OpticalPropertyChannel] = {}
-        self.options: dict[str, Any] = {'interp_oder':1}
+        self.options: dict[str, Any] = {'interp_order':1}
         self.defaults: dict[str, Any] = {'unit':'m',
                                          'spectrum_type':'wavelength'}
-        self.spectrum = spectrum
+        spectrum_values = spectrum.values
+        if isinstance(spectrum_values, np.ndarray):
+            spectrum_values = np.array(spectrum_values, copy=True)
+        self.spectrum = Spectrum(spectrum_values,
+                                 spectrum.spectrum_type,
+                                 spectrum.unit)
         self.mat1 = material1
         self.mat2 = material2
         self.frac = filling_fraction

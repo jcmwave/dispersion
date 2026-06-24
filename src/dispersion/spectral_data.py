@@ -219,9 +219,36 @@ class Interpolation(SpectralData):
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the fiven spectrum"""
 
-        self.valid_range.contains(spectrum)
         values = spectrum.convert_to(self.spectrum_type, self.unit)
+        values = self._clip_values_to_range(values)
         return self.interpolation(values)
+
+    def _clip_values_to_range(self, values: Any) -> Any:
+        """Clip values that only exceed interpolation bounds by roundoff."""
+        values_array = np.asarray(values)
+        lower_bound = np.min(self.data[:, 0])
+        upper_bound = np.max(self.data[:, 0])
+        below_range = values_array < lower_bound
+        above_range = values_array > upper_bound
+        close_to_lower = np.isclose(values_array, lower_bound,
+                                    rtol=1e-12, atol=0.0)
+        close_to_upper = np.isclose(values_array, upper_bound,
+                                    rtol=1e-12, atol=0.0)
+        out_of_range = ((below_range & ~close_to_lower) |
+                        (above_range & ~close_to_upper))
+        if np.any(out_of_range):
+            self.valid_range.contains(Spectrum(values,
+                                               self.spectrum_type,
+                                               self.unit))
+        clipped_values = np.where(below_range & close_to_lower,
+                                  lower_bound,
+                                  values_array)
+        clipped_values = np.where(above_range & close_to_upper,
+                                  upper_bound,
+                                  clipped_values)
+        if np.isscalar(values):
+            return clipped_values.item()
+        return clipped_values
 
     def dict_repr(self) -> dict[str, Any]:
         """

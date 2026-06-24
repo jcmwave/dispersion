@@ -5,6 +5,12 @@ from dispersion.spectrum import safe_inverse
 
 def test_scalar_init():
     spectrum = Spectrum(1.3)
+    assert spectrum.values == 1.3
+
+
+def test_integer_scalar_init():
+    spectrum = Spectrum(500, unit='nanometer')
+    assert np.isclose(spectrum.standard_rep, 500e-9)
 
 def test_list_init():
     spectrum = Spectrum([0.5, 1.0])
@@ -77,6 +83,7 @@ def test_from_energy():
                          unit='nanometer')
 
     vals = spectrum.convert_to('energy','ev')
+    assert np.allclose(vals, [2.47968397, 1.54980248])
 
 def test_to_frequency():
     spectrum = Spectrum([500, 800],
@@ -84,6 +91,7 @@ def test_to_frequency():
                          unit='nanometer')
 
     vals = spectrum.convert_to('frequency','hz')
+    assert np.allclose(vals, [5.99584916e14, 3.74740572e14])
 
 def test_to_angfrequency():
     spectrum = Spectrum([500, 800],
@@ -91,6 +99,7 @@ def test_to_angfrequency():
                          unit='nanometer')
 
     vals = spectrum.convert_to('angularfrequency','1/s')
+    assert np.allclose(vals, [3.76730313e15, 2.35456446e15])
 
 def test_to_wavenumber():
     spectrum = Spectrum([500, 800],
@@ -98,6 +107,7 @@ def test_to_wavenumber():
                          unit='nanometer')
 
     vals = spectrum.convert_to('wavenumber','1/cm')
+    assert np.allclose(vals, [125663.70614359, 78539.81633974])
 
 def test_contains():
     spectrum1 = Spectrum([400., 800.],

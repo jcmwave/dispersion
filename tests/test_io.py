@@ -143,3 +143,35 @@ def test_reader_can_use_default_data_type_for_unrecognized_column_count(tmp_path
     file_data = reader.read_file()
 
     assert file_data["Datasets"][0]["DataType"] == "tabulated eps"
+
+
+def test_reader_rejects_unknown_yaml_file_key(tmp_path):
+    file_path = tmp_path / "sample.yml"
+    file_path.write_text(
+        "UNKNOWN: value\n"
+        "DATA:\n"
+        "  - type: tabulated n\n"
+        "    data: |\n"
+        "      0.4 1.7\n"
+        "      0.5 1.6\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(KeyError, match="UNKNOWN"):
+        Reader(str(file_path)).read_file()
+
+
+def test_reader_rejects_unknown_yaml_dataset_key(tmp_path):
+    file_path = tmp_path / "sample.yml"
+    file_path.write_text(
+        "DATA:\n"
+        "  - type: tabulated n\n"
+        "    data: |\n"
+        "      0.4 1.7\n"
+        "      0.5 1.6\n"
+        "    unexpected: value\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(KeyError, match="UNEXPECTED"):
+        Reader(str(file_path)).read_file()

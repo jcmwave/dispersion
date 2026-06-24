@@ -1,10 +1,18 @@
-.PHONY: check type-check check-conda clean-artifacts
+.PHONY: check lint security type-check test check-conda clean-artifacts
 
-check: type-check
-	python -m pytest
+check: lint security type-check test
+
+lint:
+	python -m ruff check src tests
+
+security:
+	python -m bandit -q -r src
 
 type-check:
 	python -m mypy
+
+test:
+	python -m pytest --cov=dispersion --cov-report=term-missing
 
 check-conda:
 	bash tools/check-conda.sh

@@ -1,5 +1,3 @@
-import numpy as np
-import sys
 try:
     from dispersion._version import __version__
 except ImportError:
@@ -17,16 +15,12 @@ from dispersion.catalogue import Catalogue, rebuild_catalogue
 from dispersion.config import get_config, default_config
 
 __all__ = ["__version__", "Spectrum", "Material", "Catalogue", "get_config",
-           "OpticalProperty", "OpticalPropertyChannel",
-           "Constant", "Interpolation", "Extrapolation",
-           "Sellmeier", "Sellmeier2", "Polynomial",
-           "RefractiveIndexInfo", "Cauchy", "Gases",
-           "Herzberger", "Retro", "Exotic", "Drude",
-           "DrudeLorentz", "EffectiveMedium", "Simple",
-           "MaxwellGarnett", "Bruggeman", "rebuild_catalogue",
-           "Writer", "Reader"]
-
-try:
-    config = get_config()
-except ValueError:
-    config = default_config()
+            "OpticalProperty", "OpticalPropertyChannel",
+            "Constant", "Interpolation", "Extrapolation",
+            "Sellmeier", "Sellmeier2", "Polynomial",
+            "RefractiveIndexInfo", "Cauchy", "Gases",
+            "Herzberger", "Retro", "Exotic", "Drude",
+            "DrudeLorentz", "TaucLorentz", "Fano",
+            "EffectiveMedium", "Simple",
+            "MaxwellGarnett", "Bruggeman", "rebuild_catalogue",
+            "Writer", "Reader"]

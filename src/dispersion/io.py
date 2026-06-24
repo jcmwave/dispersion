@@ -529,7 +529,7 @@ class Reader():
                         valid = True
                         break
             if valid is False:
-                KeyError("keyword [{}] in file invalid".format(kwd))
+                raise KeyError("keyword [{}] in file invalid".format(kwd))
         return file_dict
 
     def _process_mat_data_dict(self, mat_data: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -548,7 +548,7 @@ class Reader():
         """
         aliases = {'ValidRange': {'validRange', 'range',
                                   'spectra_range', 'wavelength_range'},
-                   'DataType':'type'}
+                   'DataType': {'DataType', 'type'}}
         dataset_list = []
         for n_data_set, dataset in enumerate(mat_data):
             dataset_list.append(Reader._create_default_data_dict())
@@ -576,6 +576,8 @@ class Reader():
                 valid = False
                 arg = dataset[kwd]
                 kwd = kwd.upper()
+                if kwd in {'DATA', 'PARAMETERS', 'COEFFICIENTS'}:
+                    valid = True
                 for key in Reader.DATASET_META_DATA_KEYS:
                     if valid:
                         break
@@ -589,7 +591,7 @@ class Reader():
                             valid = True
                             break
                 if valid is False:
-                    KeyError("keyword <{}> in file invalid".format(kwd))
+                    raise KeyError("keyword <{}> in file invalid".format(kwd))
 
         return dataset_list
 

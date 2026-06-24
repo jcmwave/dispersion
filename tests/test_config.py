@@ -1,5 +1,7 @@
 import importlib
 import os
+import subprocess
+import sys
 
 import pytest
 
@@ -69,3 +71,20 @@ def test_write_and_read_config_round_trip(tmp_path, monkeypatch):
     assert loaded["Path"] == cfg["Path"]
     assert loaded["Modules"]["UserData"] is True
     assert loaded["ReferenceSpectrum"]["Value"] == 632.8
+
+
+def test_package_import_does_not_create_default_config_dir(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    src_path = os.path.join(os.path.dirname(__file__), "..", "src")
+    env["PYTHONPATH"] = os.pathsep.join(
+        path for path in [os.path.abspath(src_path), env.get("PYTHONPATH", "")] if path
+    )
+
+    subprocess.run([sys.executable, "-c", "import dispersion"],
+                   check=True,
+                   env=env)
+
+    assert not os.path.exists(os.path.join(str(home), ".config", "dispersion"))

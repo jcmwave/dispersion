@@ -40,6 +40,6 @@ Recipe guidance:
 - Include the `dispersion_setup` and `dispersion_catalogue_rebuild` entry points
   in the recipe build section.
 - Host requirements: `python`, `pip`, `setuptools`, `setuptools-scm`, `wheel`.
-- Run requirements: `python >=3.11`, `numpy`, `scipy`, `pandas`, `pyyaml`.
+- Run requirements: `python >=3.11`, `numpy`, `scipy`, `pandas`, `ruamel.yaml`.
 - Tests: import `dispersion`, run `pip check`, and run
   `dispersion_setup --help` plus `dispersion_catalogue_rebuild --help`.
