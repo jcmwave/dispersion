@@ -4,9 +4,91 @@ A Spectrum is a numpy array with an associated type which describes
 the physical quantity (e.g. wavelength, energy, etc.) and a unit
 for specifiying the SI unit of the spectrum (e.g. meter, electronVolt)
 """
+from __future__ import annotations
+
+from enum import Enum
+from typing import Any
+
 import numpy as np
 import scipy.constants as constants
-from typing import Any
+
+
+class SpectrumType(Enum):
+    """Supported physical spectral quantities."""
+
+    WAVELENGTH = "wavelength"
+    FREQUENCY = "frequency"
+    ENERGY = "energy"
+    ANGULAR_FREQUENCY = "angularfrequency"
+    WAVENUMBER = "wavenumber"
+
+
+class SpectrumUnit(Enum):
+    """Supported units for spectral quantities."""
+
+    METER = ("m", SpectrumType.WAVELENGTH, ("meter", "metre", "m"), "m", "m")
+    CENTIMETER = (
+        "cm",
+        SpectrumType.WAVELENGTH,
+        ("centimeter", "centimetre", "cm"),
+        "cm",
+        "cm",
+    )
+    MICROMETER = (
+        "um",
+        SpectrumType.WAVELENGTH,
+        ("micrometer", "micrometre", "um", "μm"),
+        "μm",
+        "um",
+    )
+    NANOMETER = (
+        "nm",
+        SpectrumType.WAVELENGTH,
+        ("nanometer", "nanometre", "nm"),
+        "nm",
+        "nm",
+    )
+    ANGSTROM = (
+        "a",
+        SpectrumType.WAVELENGTH,
+        ("a", "angstrom", "Å"),
+        "Å",
+        "angstrom",
+    )
+    HERTZ = ("hz", SpectrumType.FREQUENCY, ("hertz", "hz"), "Hz", "Hz")
+    ELECTRONVOLT = ("ev", SpectrumType.ENERGY, ("electronvolt", "ev"), "eV", "eV")
+    PER_SECOND = (
+        "1/s",
+        SpectrumType.ANGULAR_FREQUENCY,
+        ("1/s", "rad/s"),
+        "1/s",
+        "1/s",
+    )
+    INVERSE_CENTIMETER = (
+        "1/cm",
+        SpectrumType.WAVENUMBER,
+        ("1/cm",),
+        "1/cm",
+        "1/cm",
+    )
+
+    def __init__(
+        self,
+        canonical: str,
+        spectrum_type: SpectrumType,
+        aliases: tuple[str, ...],
+        display_label: str,
+        ascii_label: str,
+    ) -> None:
+        self.canonical = canonical
+        self.spectrum_type = spectrum_type
+        self.aliases = aliases
+        self.display_label = display_label
+        self.ascii_label = ascii_label
+
+
+SpectrumTypeInput = SpectrumType | str
+SpectrumUnitInput = SpectrumUnit | str
 
 def safe_inverse(values: Any) -> Any:
     '''
@@ -46,9 +128,10 @@ def safe_inverse_scalar(value: Any) -> Any:
     else:
         return 1.0/value
 
-def frequency_to_standard(unit: str, values: Any) -> Any:
+def frequency_to_standard(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts frequency values to standardised representation"""
-    if not unit == 'hz':
+    unit = Spectrum.standardise_unit(SpectrumType.FREQUENCY, unit)
+    if unit is not SpectrumUnit.HERTZ:
         raise NotImplementedError("support for frequency units other " +
                                   "than Hz not implemented")
     inverse = safe_inverse(values)
@@ -56,9 +139,10 @@ def frequency_to_standard(unit: str, values: Any) -> Any:
     return converted_values
 
 
-def energy_to_standard(unit: str, values: Any) -> Any:
+def energy_to_standard(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts energy values to standardised representation"""
-    if not unit == 'ev':
+    unit = Spectrum.standardise_unit(SpectrumType.ENERGY, unit)
+    if unit is not SpectrumUnit.ELECTRONVOLT:
         raise NotImplementedError("support for energy units other " +
                                   "than eV not implemented")
     inverse = safe_inverse(values)
@@ -66,9 +150,10 @@ def energy_to_standard(unit: str, values: Any) -> Any:
     return converted_values
 
 
-def ang_freq_to_standard(unit: str, values: Any) -> Any:
+def ang_freq_to_standard(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts angular frequency values to standardised representation"""
-    if not unit == '1/s':
+    unit = Spectrum.standardise_unit(SpectrumType.ANGULAR_FREQUENCY, unit)
+    if unit is not SpectrumUnit.PER_SECOND:
         raise NotImplementedError("support for angular frequency " +
                                   "units other than 1/s " +
                                   "not implemented")
@@ -77,9 +162,10 @@ def ang_freq_to_standard(unit: str, values: Any) -> Any:
     return converted_values
 
 
-def wavenumber_to_standard(unit: str, values: Any) -> Any:
+def wavenumber_to_standard(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts wavenumber values to standardised representation"""
-    if not unit == '1/cm':
+    unit = Spectrum.standardise_unit(SpectrumType.WAVENUMBER, unit)
+    if unit is not SpectrumUnit.INVERSE_CENTIMETER:
         raise NotImplementedError("support for wavenumber units " +
                                   "other than 1/cm not implemented")
     inverse = safe_inverse(values)
@@ -87,65 +173,71 @@ def wavenumber_to_standard(unit: str, values: Any) -> Any:
     return converted_values
 
 
-def wavelength_to_standard(unit: str, values: Any) -> Any:
+def wavelength_to_standard(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts wavelength values to standardised representation"""
-    if unit == 'nm':
+    unit = Spectrum.standardise_unit(SpectrumType.WAVELENGTH, unit)
+    if unit is SpectrumUnit.NANOMETER:
         converted_values = values*1e-9
-    elif unit == 'cm':
+    elif unit is SpectrumUnit.CENTIMETER:
        converted_values = values*1e-2
-    elif unit == 'um':
+    elif unit is SpectrumUnit.MICROMETER:
         converted_values = values*1e-6
-    elif unit =='a':
+    elif unit is SpectrumUnit.ANGSTROM:
         converted_values = values*1e-10
-    elif unit == "m":
+    elif unit is SpectrumUnit.METER:
         converted_values = values
     else:
         raise ValueError(f"unknown wavelength unit for conversion {unit}")
     return converted_values
 
-def to_wavelength(unit: str, values: Any) -> Any:
+def to_wavelength(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts values from standard to wavelength representation"""
-    if unit == 'm':
+    unit = Spectrum.standardise_unit(SpectrumType.WAVELENGTH, unit)
+    if unit is SpectrumUnit.METER:
         converted_values = values
-    elif unit == 'cm':
-        converted_values = np.round(values*1e2, decimals=5)
-    elif unit == 'nm':
-        converted_values = np.round(values*1e9, decimals=12)
-    elif unit == 'um':
-        converted_values = np.round(values*1e6, decimals=9)
-    elif unit == 'a':
-        converted_values = np.round(values*1e10, decimals=13)
+    elif unit is SpectrumUnit.CENTIMETER:
+        converted_values = values*1e2
+    elif unit is SpectrumUnit.NANOMETER:
+        converted_values = values*1e9
+    elif unit is SpectrumUnit.MICROMETER:
+        converted_values = values*1e6
+    elif unit is SpectrumUnit.ANGSTROM:
+        converted_values = values*1e10
     else:
         raise ValueError(f"unknown wavelength unit for conversion {unit}")
     return converted_values
 
-def to_frequency(unit: str, values: Any) -> Any:
+def to_frequency(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts values from standard to frequency representation"""
-    if not unit == 'hz':
+    unit = Spectrum.standardise_unit(SpectrumType.FREQUENCY, unit)
+    if unit is not SpectrumUnit.HERTZ:
         raise NotImplementedError("support for frequency units " +
                                   "other than Hz not implemented")
     inverse = safe_inverse(values)
     return constants.c * inverse
 
-def to_energy(unit: str, values: Any) -> Any:
+def to_energy(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts values from standard to energy representation"""
-    if not unit == 'ev':
+    unit = Spectrum.standardise_unit(SpectrumType.ENERGY, unit)
+    if unit is not SpectrumUnit.ELECTRONVOLT:
         raise NotImplementedError("support for energy units " +
                                   " other than eV not implemented")
     inverse = safe_inverse(values)
-    return np.round((constants.h*constants.c/(constants.e))*inverse, decimals=9)
+    return (constants.h*constants.c/(constants.e))*inverse
 
-def to_ang_freq(unit: str, values: Any) -> Any:
+def to_ang_freq(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts values from standard to angular frequency representation"""
-    if not unit == '1/s':
+    unit = Spectrum.standardise_unit(SpectrumType.ANGULAR_FREQUENCY, unit)
+    if unit is not SpectrumUnit.PER_SECOND:
         raise NotImplementedError("support for angular frequency units " +
                                   "other than 1/s not implemented")
     inverse = safe_inverse(values)
     return 2*np.pi*constants.c*inverse
 
-def to_wavenumber(unit: str, values: Any) -> Any:
+def to_wavenumber(unit: SpectrumUnitInput, values: Any) -> Any:
     """converts values from standard to wavenumber representation"""
-    if not unit == '1/cm':
+    unit = Spectrum.standardise_unit(SpectrumType.WAVENUMBER, unit)
+    if unit is not SpectrumUnit.INVERSE_CENTIMETER:
         raise NotImplementedError("support for wavenumber units" +
                                   " other than 1/cm not implemented")
     inverse = safe_inverse(values)
@@ -157,39 +249,26 @@ class Spectrum(object):
     when defining spectral quantities
     '''
 
-    SPECTRUM_TYPES = {'wavelength': {'m', 'cm', 'um', 'nm', 'a'},
-                      'frequency': {'hz'},
-                      'energy': {'ev'},
-                      'angularfrequency': {'1/s'},
-                      'wavenumber': {'1/cm'}}
+    SPECTRUM_TYPES = {
+        spectrum_type.value: {
+            unit.canonical for unit in SpectrumUnit
+            if unit.spectrum_type is spectrum_type
+        }
+        for spectrum_type in SpectrumType
+    }
 
-    UNIT_TYPES = {'m': {'meter', 'metre', 'm'},
-                  'cm': {'centimeter', 'centimetre', 'cm'},
-                  'um': {'micrometer', 'micrometre', 'um'},
-                  'nm': {'nanometer', 'nanometre', 'nm'},
-                  'hz': {'hertz', 'hz'},
-                  'ev': {'electronvolt', 'ev'},
-                  '1/s': {'1/s', 'rad/s'},
-                  '1/cm': {'1/cm'},
-                  'a': {'a', 'angstrom'}}
+    UNIT_TYPES = {unit.canonical: set(unit.aliases) for unit in SpectrumUnit}
 
-    DISPLAY_NAMES = {'m': 'm',
-                     'um': u'μm',
-                     'nm': 'nm',
-                     'hz': 'Hz',
-                     'ev': 'eV',
-                     '1/s': '1/s',
-                     '1/cm': '1/cm',
-                     'a':u'Å'}
+    DISPLAY_NAMES = {unit.canonical: unit.display_label for unit in SpectrumUnit}
 
-    def __init__(self, values: Any, spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
-        self.spectrum_type = spectrum_type.lower()
-        if self.spectrum_type not in Spectrum.SPECTRUM_TYPES:
-            spectral_types = list(Spectrum.SPECTRUM_TYPES.keys())
-            raise ValueError("spectrum type [{}] ".format(spectrum_type) +
-                             "not valid, valid types are " +
-                             "{}".format(spectral_types))
-        self.unit = self.standardise_unit(self.spectrum_type, unit.lower())
+    def __init__(
+        self,
+        values: Any,
+        spectrum_type: SpectrumTypeInput = SpectrumType.WAVELENGTH,
+        unit: SpectrumUnitInput = SpectrumUnit.METER,
+    ) -> None:
+        self.spectrum_type = self.standardise_type(spectrum_type)
+        self.unit = self.standardise_unit(self.spectrum_type, unit)
         if isinstance(values, (list, tuple)):
             values = np.array(values)
         if not ( isinstance(values, np.ndarray) or
@@ -201,27 +280,61 @@ class Spectrum(object):
         self.standardise_values(values)
 
     @staticmethod
-    def standardise_unit(spectrum_type: str, unit: str) -> str:
+    def standardise_type(spectrum_type: SpectrumTypeInput) -> SpectrumType:
+        """Convert a user-facing spectrum type value to a SpectrumType enum."""
+        if isinstance(spectrum_type, SpectrumType):
+            return spectrum_type
+        test_str = spectrum_type.lower()
+        for spectrum_type_enum in SpectrumType:
+            if test_str == spectrum_type_enum.value:
+                return spectrum_type_enum
+        valid = [spectrum_type_enum.value for spectrum_type_enum in SpectrumType]
+        raise ValueError("spectrum type [{}] not valid, valid types are {}".format(
+            spectrum_type, valid))
+
+    @staticmethod
+    def standardise_unit(
+        spectrum_type: SpectrumTypeInput,
+        unit: SpectrumUnitInput,
+    ) -> SpectrumUnit:
         """takes a spectrum_type and unit string and returns them in a
         standardised form"""
-        valid = False
-        unit_type = ""
-        for unit_type, aliases in Spectrum.UNIT_TYPES.items():
-            if (unit in aliases and
-                    unit_type in Spectrum.SPECTRUM_TYPES[spectrum_type]):
-                valid = True
-                break
-        if valid is False:
-            s_types = Spectrum.SPECTRUM_TYPES
-            raise ValueError("unit [{}] invalid ".format(unit) +
-                             "valid units for type {} ".format(spectrum_type) +
-                             "are {}".format(s_types[spectrum_type]))
-        return unit_type
+        spectrum_type_enum = Spectrum.standardise_type(spectrum_type)
+        unit_enum = Spectrum._normalise_unit(unit)
+        if unit_enum.spectrum_type is not spectrum_type_enum:
+            valid_units = [unit.canonical for unit in SpectrumUnit
+                           if unit.spectrum_type is spectrum_type_enum]
+            raise ValueError("unit [{}] invalid valid units for type {} are {}".format(
+                unit, spectrum_type_enum.value, valid_units))
+        return unit_enum
 
-    def get_type_unit_string(self) -> str:
+    @staticmethod
+    def _normalise_unit(unit: SpectrumUnitInput) -> SpectrumUnit:
+        if isinstance(unit, SpectrumUnit):
+            return unit
+        test_str = unit.lower()
+        for unit_enum in SpectrumUnit:
+            if test_str in {alias.lower() for alias in unit_enum.aliases}:
+                return unit_enum
+        aliases = {unit_enum.canonical: sorted(unit_enum.aliases)
+                   for unit_enum in SpectrumUnit}
+        raise ValueError("unit [{}] invalid, valid units and aliases are {}".format(
+            unit, aliases))
+
+    @staticmethod
+    def canonical_type(spectrum_type: SpectrumTypeInput) -> str:
+        """Return the canonical string for a spectrum type."""
+        return Spectrum.standardise_type(spectrum_type).value
+
+    @staticmethod
+    def canonical_unit(unit: SpectrumUnitInput) -> str:
+        """Return the canonical string for a unit."""
+        return Spectrum._normalise_unit(unit).canonical
+
+    def get_type_unit_string(self, ascii_only: bool = False) -> str:
         """formats the unit and spectrum_type for display as an axis label"""
-        unit_str = self.display_string(self.unit)
-        type_str = self.spectrum_type
+        unit_str = self.display_string(self.unit, ascii_only=ascii_only)
+        type_str = self.canonical_type(self.spectrum_type)
         return "{} ({})".format(type_str, unit_str)
 
     def contains(self, other: "Spectrum") -> bool:
@@ -240,82 +353,91 @@ class Spectrum(object):
             out_of_range = other_max
         if out_of_range is not None:
             dsu = self.display_string(self.unit)  # display string unit
+            spectrum_type = self.canonical_type(self.spectrum_type)
             raise ValueError("evaluation requested for " +
-                             "{} {} {}, ".format(self.spectrum_type,
-                                                 out_of_range,
-                                                 dsu) +
+                             "{} {} {}, ".format(spectrum_type,
+                                                  out_of_range,
+                                                  dsu) +
                              "but valid range is {} {} < {} < {} {}".format(
-                                 self_min, dsu, self.spectrum_type,
-                                 self_max, dsu))
+                                  self_min, dsu, spectrum_type,
+                                  self_max, dsu))
 
         return True
 
     @staticmethod
-    def check_type(type_to_check: str, is_type: str) -> bool:
+    def check_type(type_to_check: SpectrumTypeInput, is_type: SpectrumTypeInput) -> bool:
         """test if two spectrum_type strings are equal taking aliases
         into account"""
-        test_str = type_to_check.lower()
-        if test_str not in Spectrum.SPECTRUM_TYPES:
-            raise ValueError("spectrum type " +
-                             "{} not valid, valid types are: {}".format(
-                                 test_str, Spectrum.SPECTRUM_TYPES.keys()))
-        return test_str == is_type
+        return (Spectrum.standardise_type(type_to_check) is
+                Spectrum.standardise_type(is_type))
 
     @staticmethod
-    def check_unit(unit: str, is_unit: str) -> bool:
+    def check_unit(unit: SpectrumUnitInput, is_unit: SpectrumUnitInput) -> bool:
         """test if two unit strings are equal taking aliases
         into account"""
-        test_str = unit.lower()
-        return test_str == is_unit
+        return Spectrum._normalise_unit(unit) is Spectrum._normalise_unit(is_unit)
 
     @staticmethod
-    def display_string(unit: str) -> str:
+    def display_string(unit: SpectrumUnitInput, ascii_only: bool = False) -> str:
         """gets the SI standard form of a unit string for printing"""
-        return Spectrum.DISPLAY_NAMES[unit]
+        unit_enum = Spectrum._normalise_unit(unit)
+        if ascii_only:
+            return unit_enum.ascii_label
+        return unit_enum.display_label
 
     def standardise_values(self, values: Any) -> None:
         """check if we need to convert the value in order to obtain
         the wavelength/meter representation"""
-        if not (self.spectrum_type == 'wavelength' and
-                self.unit == 'm'):
+        if not (self.spectrum_type is SpectrumType.WAVELENGTH and
+                self.unit is SpectrumUnit.METER):
             self.standard_rep = self.convert_from(self.spectrum_type,
                                                   self.unit, values)
         else:
             self.standard_rep = values
 
     @staticmethod
-    def convert_from(spectrum_type: str, unit: str, values: Any) -> Any:
+    def convert_from(
+        spectrum_type: SpectrumTypeInput,
+        unit: SpectrumUnitInput,
+        values: Any,
+    ) -> Any:
         """
         converts units from given type into wavelength/meter representation
         """
-        if spectrum_type not in Spectrum.SPECTRUM_TYPES:
-            raise ValueError("invalid spectrum type {}".format(spectrum_type))
+        spectrum_type = Spectrum.standardise_type(spectrum_type)
+        unit = Spectrum.standardise_unit(spectrum_type, unit)
 
-        convert_methods = {'frequency': frequency_to_standard,
-                           'energy': energy_to_standard,
-                           'angularfrequency': ang_freq_to_standard,
-                           'wavenumber': wavenumber_to_standard,
-                           'wavelength': wavelength_to_standard}
+        convert_methods = {SpectrumType.FREQUENCY: frequency_to_standard,
+                           SpectrumType.ENERGY: energy_to_standard,
+                           SpectrumType.ANGULAR_FREQUENCY: ang_freq_to_standard,
+                           SpectrumType.WAVENUMBER: wavenumber_to_standard,
+                           SpectrumType.WAVELENGTH: wavelength_to_standard}
 
         converted_values = convert_methods[spectrum_type](unit, values)
         return converted_values
 
-    def convert_to(self, spectrum_type: str, unit: str, in_place: bool = False) -> Any:
+    def convert_to(
+        self,
+        spectrum_type: SpectrumTypeInput,
+        unit: SpectrumUnitInput,
+        in_place: bool = False,
+    ) -> Any:
         """
         converts units from wavelength/meter representation to given type/unit
-        """
-        spectrum_type = spectrum_type.lower()
-        if spectrum_type not in Spectrum.SPECTRUM_TYPES:
-            raise ValueError("invalid spectrum type {}".format(spectrum_type))
 
+        Internal conversion results are not rounded. Use tolerance-based
+        comparisons for converted floating point values and apply any display
+        rounding explicitly at user-facing boundaries.
+        """
+        spectrum_type = Spectrum.standardise_type(spectrum_type)
         unit = Spectrum.standardise_unit(spectrum_type, unit)
         values = self.standard_rep
 
-        convert_methods = {'frequency': to_frequency,
-                           'energy': to_energy,
-                           'angularfrequency': to_ang_freq,
-                           'wavenumber': to_wavenumber,
-                           'wavelength': to_wavelength}
+        convert_methods = {SpectrumType.FREQUENCY: to_frequency,
+                           SpectrumType.ENERGY: to_energy,
+                           SpectrumType.ANGULAR_FREQUENCY: to_ang_freq,
+                           SpectrumType.WAVENUMBER: to_wavenumber,
+                           SpectrumType.WAVELENGTH: to_wavelength}
 
         converted_values = convert_methods[spectrum_type](unit, values)
         if in_place:

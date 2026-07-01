@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from dispersion import Bruggeman, Material, MaxwellGarnett, Simple, Spectrum
+from dispersion import SpectrumType, SpectrumUnit
 from dispersion import effective_medium
 
 
@@ -35,8 +36,8 @@ def test_effective_medium_does_not_mutate_input_spectrum(spectrum, materials):
 
     Simple(spectrum, base, inclusion, filling_fraction=0.25)
 
-    assert spectrum.unit == "nm"
-    assert spectrum.spectrum_type == "wavelength"
+    assert spectrum.unit is SpectrumUnit.NANOMETER
+    assert spectrum.spectrum_type is SpectrumType.WAVELENGTH
     assert np.allclose(spectrum.values, [500.0, 600.0])
 
 

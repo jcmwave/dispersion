@@ -3,7 +3,7 @@ import pytest
 
 from dispersion import Spectrum
 from dispersion import models
-from dispersion.spectral_data import Cauchy, Drude, Model, Sellmeier
+from dispersion.models import Cauchy, Drude, Model, Sellmeier
 
 
 def test_models_module_reexports_public_model_classes():

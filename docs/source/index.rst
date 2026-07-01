@@ -53,6 +53,7 @@ Contents
    catalogue
    material
    spectral_data
+   models
    spectrum
    configuration
    modules

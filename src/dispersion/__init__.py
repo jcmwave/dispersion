@@ -3,7 +3,7 @@ try:
 except ImportError:
     __version__ = "0+unknown"
 
-from dispersion.spectrum import Spectrum
+from dispersion.spectrum import Spectrum, SpectrumType, SpectrumUnit
 from dispersion.properties import OpticalProperty, OpticalPropertyChannel
 from dispersion.datasets import *
 from dispersion.models import *
@@ -14,7 +14,8 @@ from dispersion.effective_medium import EffectiveMedium, Simple, MaxwellGarnett,
 from dispersion.catalogue import Catalogue, rebuild_catalogue
 from dispersion.config import get_config, default_config
 
-__all__ = ["__version__", "Spectrum", "Material", "Catalogue", "get_config",
+__all__ = ["__version__", "Spectrum", "SpectrumType", "SpectrumUnit",
+            "Material", "Catalogue", "get_config",
             "OpticalProperty", "OpticalPropertyChannel",
             "Constant", "Interpolation", "Extrapolation",
             "Sellmeier", "Sellmeier2", "Polynomial",
