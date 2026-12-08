@@ -1,7 +1,7 @@
 """ToDo add unit tests for all models"""
 import pytest
 import numpy as np
-from dispersion import Constant, Interpolation, Sellmeier, Drude
+from dispersion import Constant, Interpolation, Extrapolation, Sellmeier, Drude
 from dispersion import Spectrum
 
 def test_constant_init():
@@ -42,6 +42,31 @@ def test_interpolation_still_rejects_out_of_range_values():
 
     with pytest.raises(ValueError, match="evaluation requested"):
         spec_data.evaluate(spectrum)
+
+
+def test_extrapolation_does_not_mutate_constructor_spectrum():
+    data = np.array([[500, 1.2],
+                     [800, 1.4]])
+    spec_data = Interpolation(data, unit='nanometer')
+    extended_spectrum = Spectrum([0.4, 0.9], unit="micrometer")
+
+    Extrapolation(spec_data, extended_spectrum)
+
+    assert extended_spectrum.get_type_unit_string(ascii_only=True) == "wavelength (um)"
+    np.testing.assert_allclose(extended_spectrum.values, [0.4, 0.9])
+
+
+def test_extrapolation_evaluate_does_not_mutate_input_spectrum():
+    data = np.array([[500, 1.2],
+                     [800, 1.4]])
+    spec_data = Interpolation(data, unit='nanometer')
+    extrapolation = Extrapolation(spec_data, Spectrum([0.4, 0.9], unit="micrometer"))
+    spectrum = Spectrum(0.45, unit="micrometer")
+
+    extrapolation.evaluate(spectrum)
+
+    assert spectrum.get_type_unit_string(ascii_only=True) == "wavelength (um)"
+    assert np.isclose(spectrum.values, 0.45)
 
 def test_sellmeier():
     model_parameters = [0, 0.6961663, 0.0684043, 0.4079426,

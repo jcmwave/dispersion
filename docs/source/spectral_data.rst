@@ -11,6 +11,9 @@ This module contains the generic spectral-data abstractions: constants,
 interpolation, and extrapolation. Analytical model classes live in
 ``dispersion.models``.
 
+Extrapolation converts temporary spectra internally and does not mutate
+caller-provided ``Spectrum`` objects as a side effect.
+
 Full API
 --------
 

@@ -112,13 +112,15 @@ class Extrapolation(SpectralData):
         that gives the lower and upper bound for an extrapolation
         """
         base_spectrum = self.base_spectral_data.valid_range
-        extended_spectrum.convert_to(spectrum_type= base_spectrum.spectrum_type,
-                                     unit= base_spectrum.unit,
-                                     in_place= True)
+        converted_values = extended_spectrum.convert_to(
+            spectrum_type=base_spectrum.spectrum_type,
+            unit=base_spectrum.unit,
+        )
         new_range = np.array(base_spectrum.values)
-        if isinstance(extended_spectrum.values, (list, tuple, np.ndarray)):
+        converted_array = np.asarray(converted_values)
+        if converted_array.ndim > 0:
             # extrapolation both upper and lower
-            extrap_values = extended_spectrum.values
+            extrap_values = converted_array
             if extrap_values.size > 2:
                 raise ValueError("extrapolation spectrum may contain at most" +
                                  "2 values not {}".format(extrap_values.size))
@@ -126,7 +128,7 @@ class Extrapolation(SpectralData):
                 new_range = self.validate_extrap_val(extrap_val, new_range)
         else:
             # upper or lower
-            extrap_val = extended_spectrum.values
+            extrap_val = converted_array.item()
             new_range = self.validate_extrap_val(extrap_val, new_range)
 
         return Spectrum(new_range,
@@ -164,9 +166,12 @@ class Extrapolation(SpectralData):
             self.base_spectral_data.valid_range.contains(spectrum)
             return self.base_spectral_data.evaluate(spectrum)
         except ValueError as e:
-            spectrum.convert_to(self.spectrum_type, self.unit, in_place=True)
-            self.valid_range.contains(spectrum)
-            return splev(spectrum.values,self.extrapolation)
+            converted_values = spectrum.convert_to(self.spectrum_type, self.unit)
+            converted_spectrum = Spectrum(converted_values,
+                                          self.spectrum_type,
+                                          self.unit)
+            self.valid_range.contains(converted_spectrum)
+            return splev(converted_spectrum.values,self.extrapolation)
 
 
 class Interpolation(SpectralData):
