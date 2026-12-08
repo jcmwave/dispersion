@@ -6,6 +6,11 @@ from dispersion import models
 from dispersion.models import Cauchy, Drude, Model, Sellmeier
 
 
+def test_model_is_abstract():
+    with pytest.raises(TypeError):
+        Model([1.0], valid_range=[0.0, 1.0])
+
+
 def test_models_module_reexports_public_model_classes():
     assert models.Model is Model
     assert models.Sellmeier is Sellmeier
@@ -15,8 +20,18 @@ def test_models_module_reexports_public_model_classes():
     assert "Fano" in models.__all__
 
 
+def test_model_registry_resolves_public_models():
+    assert models.get_model_class("Cauchy") is Cauchy
+    assert models.MODEL_REGISTRY["Drude"] is Drude
+
+
+def test_model_registry_rejects_unknown_models():
+    with pytest.raises(NameError, match="not registered"):
+        models.get_model_class("NotAModel")
+
+
 def test_wavelength_model_requires_expected_unit():
-    with pytest.raises(ValueError, match="unit"):
+    with pytest.raises(ValueError, match="unit.*must be um, received nm"):
         Cauchy([1.5], valid_range=[0.4, 0.8], unit="nanometer")
 
 
@@ -32,7 +47,7 @@ def test_cauchy_evaluates_polynomial_in_wavelength():
 
 
 def test_drude_requires_energy_units():
-    with pytest.raises(ValueError, match="spectrum_type"):
+    with pytest.raises(ValueError, match="spectrum_type.*must be energy, received wavelength"):
         Drude([8.55, 18.4e-3], valid_range=[0.0, np.inf], unit="um")
 
 

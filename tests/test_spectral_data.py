@@ -1,13 +1,30 @@
-"""ToDo add unit tests for all models"""
+"""Tests for generic spectral-data classes."""
 import pytest
 import numpy as np
 from dispersion import Constant, Interpolation, Extrapolation, Sellmeier, Drude
 from dispersion import Spectrum
+from dispersion.spectral_data import SpectralData
+
+
+def test_spectral_data_is_abstract():
+    with pytest.raises(TypeError):
+        SpectralData([0.0, 1.0])
 
 def test_constant_init():
     spec_data = Constant(1.2)
     spectrum = Spectrum([500e-9])
     assert np.isclose(spec_data.evaluate(spectrum),1.2)
+
+
+def test_constant_dict_repr_uses_shared_spectrum_metadata():
+    spec_data = Constant(1.2, valid_range=(400, 800), unit="nanometer")
+    data = spec_data.dict_repr()
+
+    assert data["DataType"] == "constant"
+    assert data["ValidRange"] == "400 800"
+    assert data["SpectrumType"] == "wavelength"
+    assert data["Unit"] == "nm"
+    assert data["Value"] == 1.2
 
 def test_interpolation():
     data = np.array([[500,1.2],
@@ -17,6 +34,19 @@ def test_interpolation():
     assert np.isclose(spec_data.evaluate(spectrum),1.2)
     spectrum = Spectrum(800e-9)
     assert np.isclose(spec_data.evaluate(spectrum),1.4)
+
+
+def test_interpolation_dict_repr_uses_shared_spectrum_metadata():
+    data = np.array([[500, 1.2],
+                     [800, 1.4]])
+    spec_data = Interpolation(data, unit="nanometer")
+    serialized = spec_data.dict_repr()
+
+    assert serialized["DataType"] == "tabulated"
+    assert serialized["ValidRange"] == "500. 800."
+    assert serialized["SpectrumType"] == "wavelength"
+    assert serialized["Unit"] == "nm"
+    assert serialized["Data"].split() == ["500.", "1.2", "800.", "1.4"]
 
 def test_interpolation_clips_lower_bound_roundoff():
     data = np.array([[5.000000000000001e-7, 1.2],

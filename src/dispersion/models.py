@@ -1,26 +1,31 @@
 """Analytical spectral models for optical-property datasets."""
 
-from typing import Any
+from abc import abstractmethod
+from typing import Any, ClassVar, TypeAlias
 
 import numpy as np
 
-from dispersion.io import _numeric_to_string_table
-from dispersion.spectral_data import SpectralData
+from dispersion.spectral_data import EvaluatedData, SpectralData, ValidRange
 from dispersion.spectrum import Spectrum
+
+
+ModelParameters: TypeAlias = Any
 
 
 class Model(SpectralData):
     """For spectral data values depending on model parameters."""
 
-    def __init__(self, model_parameters: Any, valid_range: Any, spectrum_type: str = 'wavelength',
+    required_spectrum_type: ClassVar[str | None] = None
+    required_unit: ClassVar[str | None] = None
+    output: ClassVar[str | None] = None
+
+    def __init__(self, model_parameters: ModelParameters, valid_range: ValidRange, spectrum_type: str = 'wavelength',
                  unit: str = 'm') -> None:
         self.model_parameters = model_parameters
         super(Model, self).__init__(valid_range,
                                     spectrum_type=spectrum_type,
                                     unit=unit)
-        self.required_spectrum_type: str | None = None # set in subclass
-        self.required_unit: str | None = None # set in subclass
-        self.output: str | None = None # set in subclass
+        self.validate_spectrum_type()
 
     def validate_spectrum_type(self) -> None:
         tmp_spectrum = Spectrum(1.0,
@@ -31,34 +36,36 @@ class Model(SpectralData):
                 not Spectrum.check_type(tmp_spectrum.spectrum_type,
                                         self.required_spectrum_type)):
             raise ValueError("spectrum_type for model " +
-                             "<{}> must".format(type(self).__name__) +
-                             " be {}".format(self.required_spectrum_type))
+                             "<{}> must be {}, received {}".format(
+                                 type(self).__name__,
+                                 self.required_spectrum_type,
+                                 Spectrum.canonical_type(tmp_spectrum.spectrum_type)))
 
         if (self.required_unit is not None and
                 not Spectrum.check_unit(tmp_spectrum.unit, self.required_unit)):
             raise ValueError("unit for model " +
-                             "<{}> must".format(type(self).__name__) +
-                             "be {}".format(self.required_unit))
+                             "<{}> must be {}, received {}".format(
+                                 type(self).__name__,
+                                 self.required_unit,
+                                 Spectrum.canonical_unit(tmp_spectrum.unit)))
 
     def dict_repr(self) -> dict[str, Any]:
         """
         return a dictionary representation of the object
         """
-        data: dict[str, Any] = {}
+        data = self._metadata_dict("model " + type(self).__name__)
         data['DataType'] = "model " + type(self).__name__
-        data['ValidRange'] = _numeric_to_string_table(self.valid_range.values)
-        data['SpectrumType'] = Spectrum.canonical_type(self.spectrum_type)
-        data['Unit'] = Spectrum.canonical_unit(self.unit)
         data['Yields'] = self.output
-        data['Parameters'] = _numeric_to_string_table(self.model_parameters)
+        data['Parameters'] = self._format_model_parameters()
         return data
 
-    def input_output(self) -> None:
-        """defines the required inputs and the output spectrum type"""
-        raise NotImplementedError("this abstract method needs to be"+
-                                  "overridden by a subclass")
+    def _format_model_parameters(self) -> str:
+        from dispersion.io import _numeric_to_string_table
 
-    def evaluate(self, spectrum: Spectrum) -> Any:
+        return _numeric_to_string_table(self.model_parameters)
+
+    @abstractmethod
+    def evaluate(self, spectrum: Spectrum) -> EvaluatedData:
         """returns the value of the spectral data for the given spectrum"""
         raise NotImplementedError("this abstract method needs to be"+
                                   "overridden by a subclass")
@@ -86,15 +93,15 @@ class Sellmeier(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Sellmeier, self).__init__(model_parameters, valid_range,
                                         spectrum_type=spectrum_type,
                                         unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -115,15 +122,15 @@ class Sellmeier2(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Sellmeier2, self).__init__(model_parameters, valid_range,
                                          spectrum_type=spectrum_type,
                                          unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -144,15 +151,15 @@ class Polynomial(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Polynomial, self).__init__(model_parameters, valid_range,
                                          spectrum_type=spectrum_type,
                                          unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -173,15 +180,15 @@ class RefractiveIndexInfo(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(RefractiveIndexInfo, self).__init__(model_parameters, valid_range,
                                                   spectrum_type=spectrum_type,
                                                   unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -209,15 +216,15 @@ class Cauchy(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Cauchy, self).__init__(model_parameters, valid_range,
                                      spectrum_type=spectrum_type,
                                      unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -237,15 +244,15 @@ class Gases(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Gases, self).__init__(model_parameters, valid_range,
                                     spectrum_type=spectrum_type,
                                     unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -266,15 +273,15 @@ class Herzberger(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Herzberger, self).__init__(model_parameters, valid_range,
                                          spectrum_type=spectrum_type,
                                          unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -297,15 +304,15 @@ class Retro(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Retro, self).__init__(model_parameters, valid_range,
                                     spectrum_type=spectrum_type,
                                     unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -328,15 +335,15 @@ class Exotic(Model):
     requires wavelength input in micrometers
     returns real part of refractive index only
     '''
+    required_spectrum_type = 'wavelength'
+    required_unit = 'um'
+    output = 'n'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Exotic, self).__init__(model_parameters, valid_range,
                                      spectrum_type=spectrum_type,
                                      unit=unit)
-        self.required_spectrum_type = 'wavelength'
-        self.required_unit = 'um'
-        self.output = 'n'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -358,15 +365,15 @@ class Drude(Model):
     requires energy input in eV
     returns real and imaginary parts of permittivity
     '''
+    required_spectrum_type = 'energy'
+    required_unit = 'ev'
+    output = 'eps'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(Drude, self).__init__(model_parameters, valid_range,
                                     spectrum_type=spectrum_type,
                                     unit=unit)
-        self.required_spectrum_type = 'energy'
-        self.required_unit = 'ev'
-        self.output = 'eps'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -382,15 +389,15 @@ class DrudeLorentz(Model):
     requires energy input in eV
     returns real and imaginary parts of permittivity
     '''
+    required_spectrum_type = 'energy'
+    required_unit = 'ev'
+    output = 'eps'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(DrudeLorentz, self).__init__(model_parameters, valid_range,
                                            spectrum_type=spectrum_type,
                                            unit=unit)
-        self.required_spectrum_type = 'energy'
-        self.required_unit = 'ev'
-        self.output = 'eps'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -407,15 +414,15 @@ class TaucLorentz(Model):
     requires energy input in eV
     returns real and imaginary parts of permittivity
     '''
+    required_spectrum_type = 'energy'
+    required_unit = 'ev'
+    output = 'eps'
+
     def __init__(self, model_parameters: Any, valid_range: Any,
                  spectrum_type: str = 'wavelength', unit: str = 'm') -> None:
         super(TaucLorentz, self).__init__(model_parameters, valid_range,
                                            spectrum_type=spectrum_type,
                                            unit=unit)
-        self.required_spectrum_type = 'energy'
-        self.required_unit = 'ev'
-        self.output = 'eps'
-        self.validate_spectrum_type()
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -485,11 +492,9 @@ class Fano(Model):
     requires energy input in eV
     returns real and imaginary parts of scattering cross section
     '''
-    def input_output(self) -> None:
-        """defines the required inputs and the output spectrum type"""
-        self.required_spectrum_type = 'energy'
-        self.required_unit = 'ev'
-        self.output = 'scattering_cross_setion'
+    required_spectrum_type = 'energy'
+    required_unit = 'ev'
+    output = 'scattering_cross_setion'
 
     def evaluate(self, spectrum: Spectrum) -> Any:
         """returns the value of the spectral data for the given spectrum"""
@@ -502,6 +507,36 @@ class Fano(Model):
         norm = (1+q**2)
         sigma = (1/norm) *(epsilon+q)**2 / (epsilon**2+1)
         return sigma
+
+
+MODEL_REGISTRY: dict[str, type[Model]] = {
+    model_class.__name__: model_class
+    for model_class in (
+        Sellmeier,
+        Sellmeier2,
+        Polynomial,
+        RefractiveIndexInfo,
+        Cauchy,
+        Gases,
+        Herzberger,
+        Retro,
+        Exotic,
+        Drude,
+        DrudeLorentz,
+        TaucLorentz,
+        Fano,
+    )
+}
+
+
+def get_model_class(name: str) -> type[Model]:
+    """Return a registered analytical model class by serialized model name."""
+    try:
+        return MODEL_REGISTRY[name]
+    except KeyError:
+        valid_names = ", ".join(sorted(MODEL_REGISTRY))
+        raise NameError("model {} is not registered; valid models are {}".format(
+            name, valid_names))
 
 
 __all__ = [
@@ -519,4 +554,6 @@ __all__ = [
     "DrudeLorentz",
     "TaucLorentz",
     "Fano",
+    "MODEL_REGISTRY",
+    "get_model_class",
 ]

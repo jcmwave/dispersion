@@ -18,20 +18,29 @@ Notes
 -----
 for analytical model classes see :mod:`dispersion.models`
 """
+from abc import ABC, abstractmethod
 from typing import Any
+from typing import TypeAlias
+
 import numpy as np
 from scipy.interpolate import interp1d, splrep, splev
 from dispersion.spectrum import Spectrum, SpectrumTypeInput, SpectrumUnitInput
 from dispersion.io import _numeric_to_string_table
 
 
-class SpectralData():
+NumericArray: TypeAlias = np.ndarray[Any, Any]
+SpectrumLike: TypeAlias = Spectrum | NumericArray | list[float] | tuple[float, ...] | float | int
+ValidRange: TypeAlias = SpectrumLike
+EvaluatedData: TypeAlias = Any
+
+
+class SpectralData(ABC):
     '''
     Base class for defining a quantity (e.g. refactive index)
     which is defined over a given spectrum (see class Spectrum).
     '''
 
-    def __init__(self, valid_range: Any,
+    def __init__(self, valid_range: ValidRange,
                  spectrum_type: SpectrumTypeInput = 'wavelength',
                  unit: SpectrumUnitInput = 'nm') -> None:
         self.spectrum_type = Spectrum.standardise_type(spectrum_type)
@@ -50,15 +59,24 @@ class SpectralData():
                         spectrum_type=self.spectrum_type,
                         unit=self.unit)
 
-    def evaluate(self, spectrum: Spectrum) -> Any:
+    @abstractmethod
+    def evaluate(self, spectrum: Spectrum) -> EvaluatedData:
         """returns the value of the spectral data for the given spectrum"""
-        raise NotImplementedError("This method should be overridden by"+
-                                  " a subclass")
+        raise NotImplementedError("This method should be overridden by a subclass")
+
+    def _metadata_dict(self, data_type: str) -> dict[str, Any]:
+        """Return serialized fields common to all spectral-data variants."""
+        return {
+            'DataType': data_type,
+            'ValidRange': _numeric_to_string_table(self.valid_range.values),
+            'SpectrumType': Spectrum.canonical_type(self.spectrum_type),
+            'Unit': Spectrum.canonical_unit(self.unit),
+        }
 
 class Constant(SpectralData):
     """for spectral data values that are independent of the spectrum"""
 
-    def __init__(self, constant: Any, valid_range: Any = (0, np.inf),
+    def __init__(self, constant: Any, valid_range: ValidRange = (0, np.inf),
                  spectrum_type: str = 'wavelength',
                  unit: str = 'm') -> None:
         super(Constant, self).__init__(valid_range,
@@ -66,7 +84,7 @@ class Constant(SpectralData):
                                        unit=unit)
         self.constant = constant
 
-    def evaluate(self, spectrum: Spectrum) -> Any:
+    def evaluate(self, spectrum: Spectrum) -> EvaluatedData:
         """returns the value of the spectral data for the given spectrum"""
         self.valid_range.contains(spectrum)
         if isinstance(spectrum.values, (list, tuple, np.ndarray)):
@@ -77,11 +95,7 @@ class Constant(SpectralData):
         """
         return a dictionary representation of the object
         """
-        data = {}
-        data['DataType'] = "constant"
-        data['ValidRange'] = _numeric_to_string_table(self.valid_range.values)
-        data['SpectrumType'] = Spectrum.canonical_type(self.spectrum_type)
-        data['Unit'] = Spectrum.canonical_unit(self.unit)
+        data = self._metadata_dict("constant")
         data['Value'] = self.constant
         return data
 
@@ -95,8 +109,8 @@ class Extrapolation(SpectralData):
         self.base_spectral_data = spectral_data
         self.spline_order = spline_order
         extrap_spectrum = self.get_extrap_spectrum(extended_spectrum)
-        min_range = np.min(extrap_spectrum.values)
-        max_range = np.max(extrap_spectrum.values)
+        min_range = float(np.min(extrap_spectrum.values))
+        max_range = float(np.max(extrap_spectrum.values))
         spectrum_type = self.base_spectral_data.spectrum_type
         unit = self.base_spectral_data.unit
         super(Extrapolation, self).__init__((min_range, max_range),
@@ -160,7 +174,7 @@ class Extrapolation(SpectralData):
         self.extrapolation = splrep(spectrum.values, evaluation,
                                     k=self.spline_order)
 
-    def evaluate(self, spectrum: Spectrum) -> Any:
+    def evaluate(self, spectrum: Spectrum) -> EvaluatedData:
         """returns the value of the spectral data for the fiven spectrum"""
         try:
             self.base_spectral_data.valid_range.contains(spectrum)
@@ -177,7 +191,7 @@ class Extrapolation(SpectralData):
 class Interpolation(SpectralData):
     """for spectral data values that are from tabulated data"""
 
-    def __init__(self, data: np.ndarray[Any, Any], spectrum_type: str = 'wavelength',
+    def __init__(self, data: NumericArray, spectrum_type: str = 'wavelength',
                  unit: str = 'm', interp_order: int = 1) -> None:
         self.data = data
         self.interp_order = interp_order
@@ -193,7 +207,7 @@ class Interpolation(SpectralData):
         self.interpolation = interp1d(self.data[:, 0], self.data[:, 1],
                                       kind=self.interp_order)
 
-    def evaluate(self, spectrum: Spectrum) -> Any:
+    def evaluate(self, spectrum: Spectrum) -> EvaluatedData:
         """returns the value of the spectral data for the fiven spectrum"""
 
         values = spectrum.convert_to(self.spectrum_type, self.unit)
@@ -231,10 +245,6 @@ class Interpolation(SpectralData):
         """
         return a dictionary representation of the object
         """
-        data = {}
-        data['DataType'] = "tabulated"
-        data['ValidRange'] = _numeric_to_string_table(self.valid_range.values)
-        data['SpectrumType'] = Spectrum.canonical_type(self.spectrum_type)
-        data['Unit'] = Spectrum.canonical_unit(self.unit)
+        data = self._metadata_dict("tabulated")
         data['Data'] = _numeric_to_string_table(self.data)
         return data

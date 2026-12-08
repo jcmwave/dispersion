@@ -455,10 +455,10 @@ class Material():
 
     @staticmethod
     def _str_to_class(field: str) -> type[Any]:
-        """evaluates string as a class.
+        """Return a registered analytical model class by name.
 
-        tries to evaluate the given string as a class from the spectral_data
-        module.
+        Looks up the given string in the explicit registry from
+        :mod:`dispersion.models`.
 
         Parameters
         ----------
@@ -468,17 +468,9 @@ class Material():
         Raises
         ------
         NameError
-            the given field is not an attribute
-        TypeError
-            the given field is an attribute but not a class
+            the given field is not a registered model
         """
-        try:
-            identifier = getattr(spectral_models, field)
-        except AttributeError:
-            raise NameError("%s doesn't exist." % field)
-        if isinstance(identifier, type):
-            return identifier
-        raise TypeError("%s is not a class." % field)
+        return spectral_models.get_model_class(field)
 
     def _process_file_data(self, file_dict: dict[str, Any]) -> None:
         """set meta_data and data from dictionary"""

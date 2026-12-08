@@ -11,8 +11,26 @@ This module contains the generic spectral-data abstractions: constants,
 interpolation, and extrapolation. Analytical model classes live in
 ``dispersion.models``.
 
-Extrapolation converts temporary spectra internally and does not mutate
-caller-provided ``Spectrum`` objects as a side effect.
+``SpectralData`` is an abstract base class. Concrete subclasses validate the
+requested ``Spectrum`` against their valid range, convert it to the stored
+spectrum type and unit when needed, evaluate the data, and can serialize their
+common spectral metadata with consistent ``SpectrumType``, ``Unit``, and
+``ValidRange`` fields.
+
+Evaluation Lifecycle
+--------------------
+
+1. User inputs are normalized into a ``Spectrum``.
+2. ``Spectrum`` converts values to the representation required by the data.
+3. ``SpectralData`` validates that requested values are inside the valid range.
+4. The concrete data source evaluates a constant, interpolation, extrapolation,
+   or analytical model.
+5. Serialization writes canonical spectrum metadata and data-specific fields.
+
+Interpolation clips values that only exceed bounds by floating-point roundoff,
+but genuinely out-of-range values still raise an error. Extrapolation converts
+temporary spectra internally and does not mutate caller-provided ``Spectrum``
+objects as a side effect.
 
 Full API
 --------
